@@ -2,31 +2,123 @@
 <html lang="ca">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Generador de formes amb p5.js (coordenades absolutes)</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Generador de formes p5.js 2.4 (Vertex · Bezier · Spline)</title>
 
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.10.0/p5.js"></script>
+  <!-- p5.js 2.4.0 oficial -->
+  <script src="https://cdn.jsdelivr.net/npm/p5@2.4.0/lib/p5.min.js"></script>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
 
   <style>
+    :root {
+      --app-bg: #f3f5f9;
+      --card-bg: #ffffff;
+      --border-soft: #e2e8f0;
+      --primary-accent: #2563eb;
+      --primary-soft: #eff6ff;
+      --text-main: #1e293b;
+      --text-muted: #64748b;
+    }
+
     body {
-      font-family: Arial, sans-serif;
-      background: #f8f9fa;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--app-bg);
+      color: var(--text-main);
+      padding-bottom: 2rem;
     }
 
-    h1, h2, h3 {
-      letter-spacing: -0.02em;
+    /* Capçalera compacta */
+    .app-header {
+      background: var(--card-bg);
+      border-bottom: 1px solid var(--border-soft);
+      padding: 0.75rem 0;
+      position: sticky;
+      top: 0;
+      z-index: 1020;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
     }
 
+    .app-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    /* Targetes */
+    .panel-box {
+      background: var(--card-bg);
+      border: 1px solid var(--border-soft);
+      border-radius: 14px;
+      padding: 1rem;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+
+    /* Selector segmentat tipus vèrtex */
+    .vertex-segmented {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.35rem;
+      background: #e2e8f0;
+      padding: 0.3rem;
+      border-radius: 12px;
+    }
+
+    .vertex-btn {
+      border: none;
+      background: transparent;
+      color: #475569;
+      font-weight: 600;
+      font-size: 0.88rem;
+      padding: 0.55rem 0.4rem;
+      border-radius: 9px;
+      transition: all 0.15s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.35rem;
+      touch-action: manipulation;
+    }
+
+    .vertex-btn:hover {
+      color: var(--text-main);
+      background: rgba(255, 255, 255, 0.5);
+    }
+
+    .vertex-btn.active {
+      background: #ffffff;
+      color: var(--primary-accent);
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.08);
+    }
+
+    .mode-banner {
+      background: var(--primary-soft);
+      border: 1px solid #bfdbfe;
+      color: #1e40af;
+      border-radius: 10px;
+      padding: 0.55rem 0.85rem;
+      font-size: 0.86rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    /* Llenç i controls flotants */
     #canvas-shell {
       position: relative;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
     }
 
     #canvas-container canvas {
-      border: 1px solid #ced4da;
-      border-radius: 10px;
-      background: white;
       display: block;
       width: 100%;
       height: auto;
@@ -38,511 +130,637 @@
       -webkit-touch-callout: none;
     }
 
-    .panel-box {
-      background: white;
-      border-radius: 12px;
-      padding: 1rem;
-      box-shadow: 0 0.125rem 0.5rem rgba(0,0,0,.06);
-    }
-
-    .shape-item {
-      border: 1px solid #dee2e6;
-      border-radius: 10px;
-      padding: 0.85rem;
-      margin-bottom: 0.75rem;
-      background: #fff;
-    }
-
-    .shape-item.active {
-      border-color: #0d6efd;
-      box-shadow: 0 0 0 0.2rem rgba(13,110,253,.10);
-    }
-
-    .shape-color-preview {
-      width: 18px;
-      height: 18px;
-      border-radius: 50%;
-      display: inline-block;
-      border: 1px solid #adb5bd;
-      vertical-align: middle;
-      margin-right: 0.4rem;
-    }
-
-    pre {
-      background: #1e1e1e;
-      color: #dcdcdc;
-      border-radius: 10px;
-      padding: 1rem;
-      min-height: 260px;
-      overflow-x: auto;
-      white-space: pre-wrap;
-    }
-
-    .small-code {
-      font-family: Consolas, monospace;
-      font-size: 0.9rem;
-      color: #495057;
-    }
-
-    .help-box {
-      background: #f1f8ff;
-      border-left: 4px solid #0d6efd;
-      border-radius: 8px;
-      padding: 0.9rem;
-    }
-
-    .badge-soft {
-      background: #e9ecef;
-      color: #495057;
-      font-weight: 500;
-      padding: 0.4rem 0.55rem;
-      border-radius: 999px;
-      display: inline-flex;
-      align-items: center;
-      gap: 0.35rem;
-    }
-
-    .legend-dot {
-      display: inline-block;
-      width: 14px;
-      height: 14px;
-      border-radius: 50%;
-      margin-right: 0.4rem;
-      vertical-align: middle;
-    }
-
-    .hint-line {
-      font-size: 0.92rem;
-      margin-bottom: 0.35rem;
-    }
-
-    .picked-color-preview {
-      display: inline-block;
-      width: 18px;
-      height: 18px;
-      border-radius: 50%;
-      border: 1px solid #999;
-      vertical-align: middle;
-    }
-
-    .toolbar-help {
-      font-size: 0.92rem;
-      color: #6c757d;
-      margin-top: 0.5rem;
-    }
-
-    .coords-box {
-      font-family: Consolas, monospace;
-      font-size: 0.9rem;
-      color: #495057;
-      background: #f8f9fa;
-      border: 1px solid #dee2e6;
-      border-radius: 8px;
-      padding: 0.5rem 0.75rem;
-    }
-
-    .canvas-overlay-controls {
+    .canvas-top-badges {
       position: absolute;
-      right: 12px;
-      top: 12px;
+      left: 10px;
+      top: 10px;
       display: flex;
-      flex-direction: column;
-      gap: 0.5rem;
+      flex-wrap: wrap;
+      gap: 0.4rem;
       z-index: 5;
       pointer-events: none;
     }
 
-    .canvas-overlay-controls .overlay-group {
+    .floating-pill {
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(4px);
+      border: 1px solid #cbd5e1;
+      border-radius: 999px;
+      padding: 0.28rem 0.65rem;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #334155;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+    }
+
+    .floating-pill.pipette-active {
+      background: #0ea5e9;
+      color: #ffffff;
+      border-color: #0284c7;
+    }
+
+    .canvas-overlay-controls {
+      position: absolute;
+      right: 10px;
+      top: 10px;
       display: flex;
       flex-direction: column;
-      gap: 0.45rem;
-      pointer-events: auto;
+      gap: 0.4rem;
+      z-index: 5;
     }
 
     .overlay-btn {
-      border: none;
-      background: rgba(255,255,255,0.94);
-      border: 1px solid #d6dce2;
+      border: 1px solid #cbd5e1;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(4px);
       border-radius: 10px;
-      min-width: 46px;
-      min-height: 46px;
-      box-shadow: 0 0.15rem 0.5rem rgba(0,0,0,.12);
-      color: #243447;
+      width: 44px;
+      height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+      color: #1e293b;
       font-weight: 700;
+      font-size: 1.05rem;
+      touch-action: manipulation;
     }
 
-    .overlay-btn:hover {
-      background: #fff;
+    .overlay-btn:active {
+      transform: scale(0.95);
     }
 
-    .zoom-badge {
-      pointer-events: auto;
-      background: rgba(255,255,255,0.94);
-      border: 1px solid #d6dce2;
-      border-radius: 999px;
-      padding: 0.35rem 0.6rem;
-      font-size: 0.85rem;
-      font-weight: 600;
-      box-shadow: 0 0.15rem 0.5rem rgba(0,0,0,.12);
-      align-self: flex-end;
-    }
-
-    .world-status {
-      font-size: 0.88rem;
-      color: #495057;
-    }
-
-    .project-actions {
+    /* Barra d'accions ràpides (apte per mòbil i PC) */
+    .quick-toolbar {
       display: flex;
       flex-wrap: wrap;
-      gap: 0.5rem;
+      gap: 0.45rem;
+      align-items: center;
     }
 
-    /* Millora tàctil per als botons de formes desades */
-    #shapesList button,
-    #shapesList .shape-item {
+    .quick-toolbar .btn {
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 0.88rem;
+      padding: 0.5rem 0.75rem;
+      min-height: 42px;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      touch-action: manipulation;
+    }
+
+    /* Barra de precisió per al punt seleccionat */
+    .nudge-bar {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 0.65rem 0.85rem;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+    }
+
+    .nudge-bar.visible {
+      display: flex;
+    }
+
+    .nudge-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 9px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #1e293b;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      touch-action: manipulation;
+    }
+
+    .nudge-btn:active {
+      background: #e2e8f0;
+    }
+
+    .coord-input {
+      width: 74px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.88rem;
+      padding: 0.35rem 0.45rem;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      text-align: center;
+    }
+
+    /* Propietats ràpides de color i tancament */
+    .style-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.75rem;
+      padding-top: 0.65rem;
+      border-top: 1px solid var(--border-soft);
+      font-size: 0.88rem;
+    }
+
+    .color-swatch-input {
+      width: 38px;
+      height: 38px;
+      padding: 2px;
+      border-radius: 9px;
+      border: 1px solid #cbd5e1;
+      cursor: pointer;
+    }
+
+    /* Pestanyes laterals / inferiors */
+    .nav-pills-custom {
+      background: #e2e8f0;
+      padding: 0.3rem;
+      border-radius: 12px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.25rem;
+    }
+
+    .nav-pills-custom .nav-link {
+      border-radius: 9px;
+      color: #475569;
+      font-weight: 600;
+      font-size: 0.86rem;
+      padding: 0.5rem 0.4rem;
+      text-align: center;
+      touch-action: manipulation;
+    }
+
+    .nav-pills-custom .nav-link.active {
+      background: #ffffff;
+      color: var(--primary-accent);
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.08);
+    }
+
+    /* Targetes de formes desades */
+    .shape-item {
+      border: 1px solid var(--border-soft);
+      border-radius: 12px;
+      padding: 0.8rem;
+      margin-bottom: 0.65rem;
+      background: #ffffff;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+      cursor: pointer;
       touch-action: manipulation;
       -webkit-tap-highlight-color: transparent;
     }
 
-    @media (max-width: 768px) {
+    .shape-item:hover {
+      border-color: #94a3b8;
+    }
+
+    .shape-item.active {
+      border-color: var(--primary-accent);
+      background: #f8faff;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+
+    .shape-color-dot {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      display: inline-block;
+      border: 1px solid rgba(0, 0, 0, 0.25);
+      flex-shrink: 0;
+    }
+
+    pre.code-output {
+      background: #0f172a;
+      color: #e2e8f0;
+      border-radius: 12px;
+      padding: 1rem;
+      min-height: 280px;
+      max-height: 520px;
+      overflow: auto;
+      font-size: 0.86rem;
+      line-height: 1.5;
+      margin: 0;
+    }
+
+    .legend-marker {
+      display: inline-block;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      margin-right: 0.45rem;
+      vertical-align: middle;
+      border: 1.5px solid #fff;
+      box-shadow: 0 0 0 1px #94a3b8;
+    }
+
+    .legend-diamond {
+      border-radius: 2px;
+      transform: rotate(45deg) scale(0.85);
+    }
+
+    /* Ajustos mòbil */
+    @media (max-width: 767.98px) {
+      .app-title {
+        font-size: 1rem;
+      }
+      .vertex-btn {
+        font-size: 0.8rem;
+        padding: 0.5rem 0.25rem;
+      }
+      .quick-toolbar .btn {
+        flex: 1 1 auto;
+        justify-content: center;
+        padding: 0.5rem 0.55rem;
+        font-size: 0.83rem;
+      }
       .overlay-btn {
-        min-width: 50px;
-        min-height: 50px;
+        width: 46px;
+        height: 46px;
       }
     }
   </style>
 </head>
 <body>
-  <main class="container py-4">
-    <div class="row g-4">
-      <!-- COLUMNA PRINCIPAL -->
-      <div class="col-xl-8">
-        <div class="mb-3">
-          <h1 class="mb-2">Generador de formes amb p5.js (coordenades absolutes)</h1>
-          <p class="text-muted mb-0">
-            Editor tàctil amb zoom, pan, exportació de codi p5.js amb coordenades absolutes i projectes JSON per desar i carregar tot el treball.
-          </p>
+
+  <!-- CAPÇALERA SUPERIOR -->
+  <header class="app-header mb-3">
+    <div class="container-fluid px-3 px-lg-4 d-flex justify-content-between align-items-center gap-2">
+      <h1 class="app-title">
+        <i class="fa-solid fa-bezier-curve text-primary"></i>
+        <span>Editor de formes p5.js <span class="badge text-bg-primary rounded-pill ms-1" style="font-size:0.7rem;">v2.4</span></span>
+      </h1>
+
+      <div class="d-flex align-items-center gap-2">
+        <label for="imageUpload" class="btn btn-outline-secondary btn-sm rounded-3 mb-0 fw-semibold" title="Pujar imatge de referència">
+          <i class="fa-regular fa-image"></i>
+          <span class="d-none d-sm-inline ms-1">Imatge fons</span>
+        </label>
+        <input type="file" id="imageUpload" class="d-none" accept="image/*">
+
+        <div class="dropdown">
+          <button class="btn btn-outline-dark btn-sm rounded-3 dropdown-toggle fw-semibold" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+            <i class="fa-solid fa-folder-open"></i>
+            <span class="d-none d-sm-inline ms-1">Projecte</span>
+          </button>
+          <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+            <li>
+              <button type="button" id="exportProjectJsonBtn" class="dropdown-item">
+                <i class="fa-solid fa-file-arrow-down me-2 text-primary"></i>Exporta projecte (.json)
+              </button>
+            </li>
+            <li>
+              <button type="button" id="importProjectJsonBtn" class="dropdown-item">
+                <i class="fa-solid fa-file-arrow-up me-2 text-primary"></i>Importa projecte (.json)
+              </button>
+            </li>
+            <li><hr class="dropdown-divider"></li>
+            <li>
+              <button type="button" id="saveBrowserProjectBtn" class="dropdown-item">
+                <i class="fa-solid fa-hard-drive me-2 text-secondary"></i>Desa al navegador
+              </button>
+            </li>
+            <li>
+              <button type="button" id="loadBrowserProjectBtn" class="dropdown-item">
+                <i class="fa-solid fa-clock-rotate-left me-2 text-secondary"></i>Carrega del navegador
+              </button>
+            </li>
+          </ul>
         </div>
+        <input type="file" id="importProjectJsonInput" class="d-none" accept=".json,application/json">
+      </div>
+    </div>
+  </header>
 
+  <main class="container-fluid px-3 px-lg-4">
+    <div class="row g-3 g-lg-4">
+
+      <!-- COLUMNA PRINCIPAL: SELECTOR + LLENÇ + CONTROLS RÀPIDS -->
+      <div class="col-lg-8">
         <div class="panel-box mb-3">
-          <div class="row g-3 align-items-end">
-            <div class="col-md-4">
-              <label for="imageUpload" class="form-label">Imatge de fons (opcional)</label>
-              <input type="file" id="imageUpload" class="form-control" accept="image/*">
-            </div>
 
-            <div class="col-md-4">
-              <label for="curveType" class="form-label">Tipus de dibuix actual</label>
-              <select id="curveType" class="form-select">
-                <option value="vertex">Vertex</option>
-                <option value="curveVertex">Curve Vertex</option>
-                <option value="bezierVertex">Bezier Vertex</option>
-              </select>
-            </div>
-
-            <div class="col-md-2">
-              <label for="pointColor" class="form-label">Color punts</label>
-              <input type="color" id="pointColor" class="form-control form-control-color" value="#ff0000">
-            </div>
-
-            <div class="col-md-2">
-              <label for="pointSize" class="form-label">Mida punts</label>
-              <input type="range" id="pointSize" class="form-range" min="6" max="28" value="11">
+          <!-- 1. Selector de tipus de vèrtex -->
+          <div class="mb-2">
+            <div class="vertex-segmented" role="group" aria-label="Tipus de vèrtex">
+              <button type="button" class="vertex-btn active" data-curve="vertex">
+                <i class="fa-solid fa-draw-polygon"></i>
+                <span>vertex</span>
+              </button>
+              <button type="button" class="vertex-btn" data-curve="bezierVertex">
+                <i class="fa-solid fa-bezier-curve"></i>
+                <span>bezierVertex</span>
+              </button>
+              <button type="button" class="vertex-btn" data-curve="splineVertex">
+                <i class="fa-solid fa-wave-square"></i>
+                <span>splineVertex</span>
+              </button>
             </div>
           </div>
 
-          <hr>
-
-          <div class="d-flex flex-wrap gap-2">
-            <button type="button" id="newShape" class="btn btn-primary">
-              <i class="fa-solid fa-plus"></i> Nova forma
-            </button>
-
-            <button type="button" id="undoPoint" class="btn btn-outline-secondary">
-              <i class="fa-solid fa-rotate-left"></i> Desfer últim punt
-            </button>
-
-            <button type="button" id="deleteSelectedPoint" class="btn btn-outline-warning">
-              <i class="fa-solid fa-location-xmark"></i> Esborra punt seleccionat
-            </button>
-
-            <button type="button" id="clearPoints" class="btn btn-outline-danger">
-              <i class="fa-solid fa-eraser"></i> Esborrar punts actuals
-            </button>
-
-            <button type="button" id="pickColorFromImage" class="btn btn-outline-info">
-              <i class="fa-solid fa-eye-dropper"></i> Agafa color de la imatge
-            </button>
-
-            <button type="button" id="fitViewBtn" class="btn btn-outline-dark">
-              <i class="fa-solid fa-expand"></i> Ajusta vista
-            </button>
-
-            <button type="button" id="openSaveModal" class="btn btn-success" data-bs-toggle="modal" data-bs-target="#shapeModal">
-              <i class="fa-solid fa-floppy-disk"></i> Desar / actualitzar forma
-            </button>
-          </div>
-
-          <hr>
-
-          <div class="project-actions">
-            <button type="button" id="exportProjectJsonBtn" class="btn btn-outline-primary">
-              <i class="fa-solid fa-file-arrow-down"></i> Exporta projecte JSON
-            </button>
-
-            <button type="button" id="importProjectJsonBtn" class="btn btn-outline-primary">
-              <i class="fa-solid fa-file-arrow-up"></i> Importa projecte JSON
-            </button>
-
-            <button type="button" id="saveBrowserProjectBtn" class="btn btn-outline-secondary">
-              <i class="fa-solid fa-hard-drive"></i> Desa al navegador
-            </button>
-
-            <button type="button" id="loadBrowserProjectBtn" class="btn btn-outline-secondary">
-              <i class="fa-solid fa-clock-rotate-left"></i> Carrega del navegador
-            </button>
-          </div>
-
-          <input type="file" id="importProjectJsonInput" class="d-none" accept=".json,application/json">
-
-          <div class="toolbar-help">
-            <strong>Mòbil:</strong> toca un punt per moure’l · toc curt sobre buit = nou punt · arrossegar sobre buit = desplaça la vista · 2 dits = zoom + pan.
-            <br>
-            <strong>Exportació:</strong> cada forma s’exporta com a bloc amb comentari del nom, <code>fill(...)</code> i coordenades absolutes.
-          </div>
-
-          <div class="row g-3 mt-1">
-            <div class="col-md-6">
-              <div class="form-check form-switch">
-                <input class="form-check-input" type="checkbox" id="showPointLabels" checked>
-                <label class="form-check-label" for="showPointLabels">Mostrar número dels punts</label>
-              </div>
-            </div>
-
-            <div class="col-md-6">
-              <div class="form-check form-switch">
-                <input class="form-check-input" type="checkbox" id="showSavedShapes" checked>
-                <label class="form-check-label" for="showSavedShapes">Mostrar formes desades al llenç</label>
-              </div>
-            </div>
-          </div>
-
-          <div class="mt-3 d-flex flex-wrap gap-2">
-            <span class="badge-soft">Punts actuals: <span id="currentPointCount">0</span></span>
-            <span class="badge-soft">Formes desades: <span id="shapeCount">0</span></span>
-            <span class="badge-soft">Punt seleccionat: <span id="selectedPointInfo">cap</span></span>
-            <span class="badge-soft">Mode: <span id="editingStatus">Nova forma</span></span>
-            <span class="badge-soft">Pipeta: <span id="pipetteStatus">desactivada</span></span>
-            <span class="badge-soft">Zoom: <span id="zoomStatus">100%</span></span>
-            <span class="badge-soft">
-              Color triat:
-              <span id="pickedColorPreview" class="picked-color-preview" style="background:#00aaff;"></span>
+          <!-- Guia dinàmica del mode triat -->
+          <div class="mode-banner mb-3" id="modeHintBanner">
+            <span id="modeHintText">
+              <strong>vertex(x, y):</strong> Cada toc crea una cantonada recta.
             </span>
           </div>
 
-          <div class="mt-3 coords-box">
-            Coordenades del punt seleccionat:
-            <span id="selectedPointCoords">cap</span>
-          </div>
+          <!-- 2. Llenç interactiu -->
+          <div id="canvas-shell" class="mb-3">
+            <div class="canvas-top-badges">
+              <span class="floating-pill" id="editingBadge">Nova forma</span>
+              <span class="floating-pill" id="pointsCountBadge">0 punts</span>
+              <span class="floating-pill pipette-active d-none" id="pipetteBadge">
+                <i class="fa-solid fa-eye-dropper me-1"></i>Toca la imatge per captar el color
+              </span>
+            </div>
 
-          <div class="mt-2 world-status">
-            Vista: <span id="viewDebug">—</span>
-          </div>
-        </div>
+            <div id="canvas-container"></div>
 
-        <div id="canvas-shell" class="mb-3">
-          <div id="canvas-container"></div>
-
-          <div class="canvas-overlay-controls">
-            <div class="zoom-badge" id="zoomBadge">100%</div>
-
-            <div class="overlay-group">
-              <button type="button" id="zoomInBtn" class="overlay-btn" aria-label="Fer zoom més gran">+</button>
-              <button type="button" id="zoomOutBtn" class="overlay-btn" aria-label="Fer zoom més petit">−</button>
-              <button type="button" id="resetViewBtn" class="overlay-btn" aria-label="Ajustar vista">
+            <div class="canvas-overlay-controls">
+              <div class="floating-pill text-center px-2" id="zoomBadge">100%</div>
+              <button type="button" id="zoomInBtn" class="overlay-btn" title="Apropa (+)" aria-label="Fer zoom més gran">
+                <i class="fa-solid fa-plus"></i>
+              </button>
+              <button type="button" id="zoomOutBtn" class="overlay-btn" title="Allunya (−)" aria-label="Fer zoom més petit">
+                <i class="fa-solid fa-minus"></i>
+              </button>
+              <button type="button" id="resetViewBtn" class="overlay-btn" title="Ajusta vista" aria-label="Ajustar vista">
                 <i class="fa-solid fa-expand"></i>
               </button>
             </div>
           </div>
-        </div>
 
-        <div class="help-box mb-3">
-          <h2 class="h6">Com s’utilitza?</h2>
-          <ol class="mb-0">
-            <li><strong>Toc curt</strong> sobre una zona buida → afegeix un punt.</li>
-            <li><strong>Toca un punt i arrossega’l</strong> → mou el punt.</li>
-            <li><strong>Arrossega sobre buit</strong> → desplaça la vista.</li>
-            <li><strong>Fes pinça amb dos dits</strong> → zoom i desplaçament.</li>
-            <li>Activa la <strong>pipeta</strong> si vols captar el color d’una zona de la imatge.</li>
-            <li>Quan desis, el codi exportat tindrà <strong>comentari + fill + vèrtexs absoluts</strong>.</li>
-          </ol>
-        </div>
+          <!-- 3. Barra de precisió quan hi ha un punt seleccionat -->
+          <div id="nudgeBar" class="nudge-bar mb-3">
+            <div class="d-flex align-items-center gap-2">
+              <span class="badge text-bg-primary rounded-pill px-2 py-1" id="selectedPointTag">Punt #1</span>
+              <small class="text-muted fw-semibold" id="selectedPointRole">Vèrtex</small>
+            </div>
 
-        <div class="panel-box">
-          <div class="d-flex justify-content-between align-items-center mb-3">
-            <h2 class="h5 mb-0">Codi exportat</h2>
-            <div class="d-flex gap-2">
-              <button type="button" id="refreshExport" class="btn btn-outline-primary btn-sm">
-                <i class="fa-solid fa-rotate"></i> Regenera
-              </button>
-              <button type="button" id="copyCode" class="btn btn-success btn-sm">
-                <i class="fa-solid fa-copy"></i> Copiar
+            <div class="d-flex align-items-center gap-1">
+              <label class="small text-muted fw-semibold me-1" for="coordInputX">X</label>
+              <input type="number" id="coordInputX" class="coord-input" step="1">
+              <label class="small text-muted fw-semibold ms-2 me-1" for="coordInputY">Y</label>
+              <input type="number" id="coordInputY" class="coord-input" step="1">
+            </div>
+
+            <div class="d-flex align-items-center gap-1">
+              <button type="button" class="nudge-btn" data-dx="-1" data-dy="0" title="Esquerra 1px"><i class="fa-solid fa-arrow-left"></i></button>
+              <button type="button" class="nudge-btn" data-dx="0" data-dy="-1" title="Amunt 1px"><i class="fa-solid fa-arrow-up"></i></button>
+              <button type="button" class="nudge-btn" data-dx="0" data-dy="1" title="Avall 1px"><i class="fa-solid fa-arrow-down"></i></button>
+              <button type="button" class="nudge-btn" data-dx="1" data-dy="0" title="Dreta 1px"><i class="fa-solid fa-arrow-right"></i></button>
+              <button type="button" id="deleteSelectedPoint" class="btn btn-outline-danger btn-sm ms-1" style="height: 40px; border-radius: 9px;" title="Esborra aquest punt">
+                <i class="fa-solid fa-trash-can"></i>
               </button>
             </div>
           </div>
-          <pre id="generatedCode">// Encara no hi ha cap forma desada.</pre>
+
+          <!-- 4. Barra d'eines principal -->
+          <div class="quick-toolbar mb-3">
+            <button type="button" id="undoPoint" class="btn btn-outline-secondary">
+              <i class="fa-solid fa-rotate-left"></i> Desfer
+            </button>
+            <button type="button" id="clearPoints" class="btn btn-outline-danger">
+              <i class="fa-solid fa-eraser"></i> Neteja punts
+            </button>
+            <button type="button" id="pickColorFromImage" class="btn btn-outline-info">
+              <i class="fa-solid fa-eye-dropper"></i> Pipeta
+            </button>
+            <button type="button" id="newShape" class="btn btn-outline-primary">
+              <i class="fa-solid fa-file-circle-plus"></i> Nova forma
+            </button>
+            <button type="button" id="openSaveModal" class="btn btn-success ms-auto" data-bs-toggle="modal" data-bs-target="#shapeModal">
+              <i class="fa-solid fa-floppy-disk"></i> <span id="saveBtnLabel">Desa forma</span>
+            </button>
+          </div>
+
+          <!-- 5. Propietats ràpides de la forma actual -->
+          <div class="style-strip">
+            <div class="d-flex align-items-center gap-2">
+              <input type="color" id="quickFillColor" class="color-swatch-input" value="#00aaff" title="Color de farciment">
+              <div class="form-check form-switch mb-0">
+                <input class="form-check-input" type="checkbox" id="useFill" checked>
+                <label class="form-check-label fw-semibold" for="useFill">Farciment (<code>fill</code>)</label>
+              </div>
+            </div>
+
+            <div class="form-check form-switch mb-0">
+              <input class="form-check-input" type="checkbox" id="closeShape" checked>
+              <label class="form-check-label fw-semibold" for="closeShape">Tanca (<code>CLOSE</code>)</label>
+            </div>
+
+            <div class="form-check form-switch mb-0 ms-sm-auto">
+              <input class="form-check-input" type="checkbox" id="showPointLabels" checked>
+              <label class="form-check-label text-muted" for="showPointLabels">Números</label>
+            </div>
+
+            <div class="form-check form-switch mb-0">
+              <input class="form-check-input" type="checkbox" id="showSavedShapes" checked>
+              <label class="form-check-label text-muted" for="showSavedShapes">Altres formes</label>
+            </div>
+          </div>
+
         </div>
       </div>
 
-      <!-- COLUMNA LATERAL -->
-      <div class="col-xl-4">
-        <div class="panel-box mb-3">
-          <h2 class="h5">Llegenda visual</h2>
-          <div class="hint-line">
-            <span class="legend-dot" style="background:#ff0000;"></span>
-            Punt normal
-          </div>
-          <div class="hint-line">
-            <span class="legend-dot" style="background:#ffc107;"></span>
-            Punt sota el punter
-          </div>
-          <div class="hint-line">
-            <span class="legend-dot" style="background:#0d6efd;"></span>
-            Punt seleccionat
-          </div>
-          <div class="hint-line mb-0">
-            <span class="legend-dot" style="background:#198754;"></span>
-            Punt arrossegat
-          </div>
-        </div>
-
-        <div class="panel-box mb-3">
-          <h2 class="h5">Formes desades</h2>
-          <p class="text-muted small">
-            Cada forma s’exporta com un bloc independent amb comentari, color i coordenades absolutes.
-          </p>
-          <div id="shapesList">
-            <div class="text-muted small">Encara no hi ha cap forma desada.</div>
-          </div>
-        </div>
-
-        <div class="panel-box mb-3">
-          <h2 class="h5">Ajuda didàctica</h2>
-          <p class="mb-2"><strong>Exemple d’exportació:</strong></p>
-
-<pre class="mb-0">// Ull esquerre
-fill(255, 120, 80);
-beginShape();
-vertex(120, 80);
-vertex(140, 92);
-vertex(135, 110);
-endShape(CLOSE);</pre>
-        </div>
-
+      <!-- COLUMNA LATERAL / INFERIOR: PESTANYES -->
+      <div class="col-lg-4">
         <div class="panel-box">
-          <h2 class="h5">Nota sobre bezierVertex</h2>
-          <p class="small mb-0">
-            El primer punt és el punt inicial. Després, els punts es llegeixen en grups de 3:
-            <strong>control 1, control 2 i punt final</strong>.
-          </p>
+          <ul class="nav nav-pills-custom mb-3" id="sideTabs" role="tablist">
+            <li class="nav-item" role="presentation">
+              <button class="nav-link active w-100" id="tab-shapes-btn" data-bs-toggle="pill" data-bs-target="#tab-shapes" type="button" role="tab">
+                <i class="fa-solid fa-layer-group me-1"></i>Formes (<span id="shapeCount">0</span>)
+              </button>
+            </li>
+            <li class="nav-item" role="presentation">
+              <button class="nav-link w-100" id="tab-code-btn" data-bs-toggle="pill" data-bs-target="#tab-code" type="button" role="tab">
+                <i class="fa-solid fa-code me-1"></i>Codi p5.js 2.4
+              </button>
+            </li>
+            <li class="nav-item" role="presentation">
+              <button class="nav-link w-100" id="tab-help-btn" data-bs-toggle="pill" data-bs-target="#tab-help" type="button" role="tab">
+                <i class="fa-solid fa-circle-question me-1"></i>Ajuda
+              </button>
+            </li>
+          </ul>
+
+          <div class="tab-content">
+            <!-- PESTANYA 1: FORMES DESADES -->
+            <div class="tab-pane fade show active" id="tab-shapes" role="tabpanel">
+              <div id="shapesList" class="mb-3">
+                <div class="text-center text-muted py-4 px-2 border rounded-3 bg-light">
+                  <i class="fa-solid fa-shapes fa-2x mb-2 opacity-50"></i>
+                  <p class="small mb-0">Encara no hi ha cap forma desada.<br>Dibuixa punts al llenç i prem <strong>Desa forma</strong>.</p>
+                </div>
+              </div>
+
+              <details class="border rounded-3 p-2 bg-light">
+                <summary class="small fw-semibold text-secondary px-1" style="cursor: pointer;">
+                  <i class="fa-solid fa-sliders me-1"></i>Aparença dels punts guia
+                </summary>
+                <div class="row g-2 mt-2 px-1">
+                  <div class="col-5">
+                    <label for="pointColor" class="form-label small mb-1">Color punts</label>
+                    <input type="color" id="pointColor" class="form-control form-control-color w-100" value="#ef4444">
+                  </div>
+                  <div class="col-7">
+                    <label for="pointSize" class="form-label small mb-1">Mida punts (<span id="pointSizeVal">12</span>px)</label>
+                    <input type="range" id="pointSize" class="form-range" min="8" max="26" value="12">
+                  </div>
+                </div>
+              </details>
+            </div>
+
+            <!-- PESTANYA 2: CODI EXPORTAT -->
+            <div class="tab-pane fade" id="tab-code" role="tabpanel">
+              <div class="d-flex justify-content-between align-items-center mb-2 gap-2">
+                <span class="small text-muted fw-semibold">Sintaxi nativa p5.js 2.4</span>
+                <div class="d-flex gap-2">
+                  <button type="button" id="downloadJsBtn" class="btn btn-outline-secondary btn-sm rounded-3">
+                    <i class="fa-solid fa-download"></i> .js
+                  </button>
+                  <button type="button" id="copyCode" class="btn btn-primary btn-sm rounded-3">
+                    <i class="fa-solid fa-copy"></i> Copiar codi
+                  </button>
+                </div>
+              </div>
+              <pre id="generatedCode" class="code-output">// Encara no hi ha cap forma desada.</pre>
+            </div>
+
+            <!-- PESTANYA 3: AJUDA I LLEGENDA -->
+            <div class="tab-pane fade" id="tab-help" role="tabpanel">
+              <h2 class="h6 fw-bold mb-2">Gestos al llenç (Mòbil i PC)</h2>
+              <ul class="small ps-3 mb-3 text-secondary">
+                <li class="mb-1"><strong>Toc curt / Clic sobre buit:</strong> Afegeix un punt nou.</li>
+                <li class="mb-1"><strong>Arrossega un punt:</strong> Mou el punt amb precisió.</li>
+                <li class="mb-1"><strong>Arrossega sobre buit:</strong> Mou la vista (pan).</li>
+                <li class="mb-1"><strong>Pinça amb 2 dits / Roda ratolí:</strong> Zoom in/out.</li>
+                <li><strong>Teclat PC:</strong> Fletxes mouen 1px (<code>Shift</code> + fletxa = 10px), <code>Supr</code> esborra el punt.</li>
+              </ul>
+
+              <h2 class="h6 fw-bold mb-2">Llegenda visual</h2>
+              <div class="small mb-3 d-flex flex-column gap-1">
+                <div><span class="legend-marker" style="background:#ef4444;"></span> Punt vèrtex / àncora</div>
+                <div><span class="legend-marker legend-diamond" style="background:#8b5cf6;"></span> Punt de control <code>bezierVertex</code> (rombe)</div>
+                <div><span class="legend-marker" style="background:#2563eb;"></span> Punt seleccionat</div>
+                <div><span class="legend-marker" style="background:#10b981;"></span> Punt en moviment</div>
+              </div>
+
+              <h2 class="h6 fw-bold mb-2">Sintaxi nativa p5.js 2.4</h2>
+              <div class="small text-secondary d-flex flex-column gap-2">
+                <div class="p-2 rounded bg-light border">
+                  <strong><code>vertex(x, y)</code>:</strong> Uneix els punts amb línies rectes.
+                </div>
+                <div class="p-2 rounded bg-light border">
+                  <strong><code>bezierVertex(x, y)</code>:</strong> A p5.js 2.4 cada punt va en una crida separada (1 punt inicial <code>vertex(x, y)</code> + grups de 3 <code>bezierVertex(x, y)</code>: control 1, control 2 i final).
+                </div>
+                <div class="p-2 rounded bg-light border">
+                  <strong><code>splineVertex(x, y)</code>:</strong> Corba suau (Catmull-Rom) que passa directament per tots els punts donats (mínim 3 punts).
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
+
     </div>
   </main>
 
   <!-- MODAL DESAR / EDITAR FORMA -->
   <div class="modal fade" id="shapeModal" tabindex="-1" aria-labelledby="shapeModalLabel" aria-hidden="true">
-    <div class="modal-dialog">
-      <div class="modal-content">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content rounded-4 border-0 shadow">
         <div class="modal-header">
-          <h5 class="modal-title" id="shapeModalLabel">Desar o editar una forma</h5>
+          <h5 class="modal-title fw-bold" id="shapeModalLabel">Desar forma</h5>
           <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tanca"></button>
         </div>
-
         <div class="modal-body">
           <div class="mb-3">
-            <label for="shapeName" class="form-label">Nom de l’àrea <span class="text-danger">*</span></label>
-            <input type="text" id="shapeName" class="form-control" placeholder="Ex.: ull esquerre" required>
-            <div class="form-text">
-              Aquest nom és obligatori i sortirà al codi com a comentari exactament tal com l’escrigui l’usuari.
+            <label for="shapeName" class="form-label fw-semibold">Nom de l'àrea <span class="text-danger">*</span></label>
+            <input type="text" id="shapeName" class="form-control form-control-lg" placeholder="Ex.: Ull esquerre, Ala, Fulla..." required>
+            <div class="invalid-feedback">Escriu un nom per identificar aquesta forma al codi.</div>
+            <div class="form-text">Apareixerà com a comentari <code>// Nom</code> al codi p5.js.</div>
+          </div>
+
+          <div class="row g-3 align-items-center">
+            <div class="col-6">
+              <label for="fillColor" class="form-label fw-semibold">Color de farciment</label>
+              <div class="d-flex align-items-center gap-2">
+                <input type="color" id="fillColor" class="form-control form-control-color" value="#00aaff">
+                <code id="fillHexLabel" class="small text-muted">#00aaff</code>
+              </div>
             </div>
-          </div>
-
-          <div class="mb-3">
-            <label for="fillColor" class="form-label">Color de farciment</label>
-            <input type="color" id="fillColor" class="form-control form-control-color" value="#00aaff">
-            <div class="form-text">
-              Pots escollir el color manualment o agafar-lo de la imatge amb la pipeta.
+            <div class="col-6">
+              <div class="form-check form-switch mb-2">
+                <input class="form-check-input" type="checkbox" id="modalUseFill" checked>
+                <label class="form-check-label" for="modalUseFill">Aplicar <code>fill()</code></label>
+              </div>
+              <div class="form-check form-switch">
+                <input class="form-check-input" type="checkbox" id="modalCloseShape" checked>
+                <label class="form-check-label" for="modalCloseShape">Tancar (<code>CLOSE</code>)</label>
+              </div>
             </div>
-          </div>
-
-          <div class="form-check form-switch mb-3">
-            <input class="form-check-input" type="checkbox" id="useFill" checked>
-            <label class="form-check-label" for="useFill">Aplicar farciment</label>
-          </div>
-
-          <div class="form-check form-switch mb-3">
-            <input class="form-check-input" type="checkbox" id="closeShape" checked>
-            <label class="form-check-label" for="closeShape">Tancar la forma amb <code>endShape(CLOSE)</code></label>
-          </div>
-
-          <div class="alert alert-info small mb-0">
-            Has d’escriure obligatòriament un nom per poder desar la forma.
           </div>
         </div>
-
         <div class="modal-footer">
-          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel·la</button>
-          <button type="button" id="saveShapeConfirm" class="btn btn-primary">
-            Desa la forma
+          <button type="button" class="btn btn-light rounded-3" data-bs-dismiss="modal">Cancel·la</button>
+          <button type="button" id="saveShapeConfirm" class="btn btn-success rounded-3 px-4 fw-semibold">
+            <i class="fa-solid fa-check me-1"></i> Desa al codi
           </button>
         </div>
       </div>
     </div>
   </div>
 
+  <!-- TOAST PER A NOTIFICACIONS SUAUS -->
+  <div class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index: 1080;">
+    <div id="appToast" class="toast align-items-center text-bg-dark border-0 rounded-3 shadow" role="alert" aria-live="assertive" aria-atomic="true">
+      <div class="d-flex">
+        <div class="toast-body fw-medium" id="appToastBody">Acció completada</div>
+        <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Tanca"></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bootstrap JS Bundle (desplegables, pestanyes, modals i toasts) -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
   <script>
-    let img;
+    // =========================================================
+    // ESTAT GLOBAL (100% COMPATIBLE AMB P5.JS 2.4.0)
+    // =========================================================
+    let img = null;
     let imgDataUrl = null;
     let canvas;
 
-    // Dimensions del món
     let worldWidth = 900;
     let worldHeight = 550;
 
-    // Forma actual en edició
     let currentPoints = [];
-    let currentCurveType = 'vertex';
-
-    // Formes desades
+    let currentCurveType = 'vertex'; // 'vertex' | 'bezierVertex' | 'splineVertex'
     let shapes = [];
-
-    // Índex de la forma editada
     let editingShapeIndex = null;
 
-    // Estil punts
-    let pointColor = '#ff0000';
-    let pointSize = 11;
+    let pointColor = '#ef4444';
+    let pointSize = 12;
 
-    // Selecció
     let draggedPointIndex = null;
     let selectedPointIndex = null;
     let hoverPointIndex = null;
-    const pointHitRadius = 16;
+    const pointHitRadius = 18;
 
-    // Pipeta
     let colorPickMode = false;
     let lastPickedColor = '#00aaff';
 
-    // Vista
     let viewScale = 1;
     let viewOffsetX = 0;
     let viewOffsetY = 0;
-    const MIN_ZOOM = 0.15;
+    const MIN_ZOOM = 0.2;
     const MAX_ZOOM = 12;
 
-    // Pointer events premium
     const activePointers = new Map();
     let pointerMode = 'idle'; // idle | drag-point | pan | pinch | tap-or-pan
     let primaryPointerId = null;
@@ -550,12 +768,9 @@ endShape(CLOSE);</pre>
     let gesture = {
       startScreenX: 0,
       startScreenY: 0,
-      startWorldX: 0,
-      startWorldY: 0,
       moved: false,
       startOffsetX: 0,
-      startOffsetY: 0,
-      pointIndex: null
+      startOffsetY: 0
     };
 
     let pinchState = {
@@ -563,15 +778,34 @@ endShape(CLOSE);</pre>
       p2: null,
       startDistance: 0,
       startScale: 1,
-      startOffsetX: 0,
-      startOffsetY: 0,
       startWorldCenterX: 0,
       startWorldCenterY: 0
     };
 
-    const PROJECT_VERSION = '2.1-absolute';
-    const BROWSER_PROJECT_KEY = 'p5_shape_editor_ultra_premium_v2_absolute';
+    const PROJECT_VERSION = '3.1-p5-2.4';
+    const BROWSER_PROJECT_KEY = 'p5_shape_editor_v3_p5_2_4';
 
+    // =========================================================
+    // NOTIFICACIONS TOAST
+    // =========================================================
+    function showToast(message) {
+      const toastEl = document.getElementById('appToast');
+      const bodyEl = document.getElementById('appToastBody');
+      if (!toastEl || !bodyEl || typeof bootstrap === 'undefined') return;
+      bodyEl.textContent = message;
+      const toast = bootstrap.Toast.getOrCreateInstance(toastEl, { delay: 2600 });
+      toast.show();
+    }
+
+    function normalizeCurveType(type) {
+      if (type === 'curveVertex' || type === 'splineVertex') return 'splineVertex';
+      if (type === 'bezierVertex') return 'bezierVertex';
+      return 'vertex';
+    }
+
+    // =========================================================
+    // INICIALITZACIÓ P5.JS 2.4.0
+    // =========================================================
     function setup() {
       canvas = createCanvas(worldWidth, worldHeight);
       canvas.parent('canvas-container');
@@ -583,12 +817,14 @@ endShape(CLOSE);</pre>
     }
 
     function draw() {
-      background(245);
+      background(248, 250, 252);
 
       push();
       applyViewTransform();
 
-      if (img) {
+      if (!img) {
+        drawSubtleGrid();
+      } else {
         image(img, 0, 0, worldWidth, worldHeight);
       }
 
@@ -605,6 +841,18 @@ endShape(CLOSE);</pre>
       drawCurrentShapePointsOverlay();
     }
 
+    function drawSubtleGrid() {
+      stroke(226, 232, 240);
+      strokeWeight(1 / viewScale);
+      const step = 50;
+      for (let x = 0; x <= worldWidth; x += step) {
+        line(x, 0, x, worldHeight);
+      }
+      for (let y = 0; y <= worldHeight; y += step) {
+        line(0, y, worldWidth, y);
+      }
+    }
+
     function applyViewTransform() {
       translate(viewOffsetX, viewOffsetY);
       scale(viewScale);
@@ -612,19 +860,13 @@ endShape(CLOSE);</pre>
 
     function redrawCanvas() {
       redraw();
-      updateCounters();
+      updateUIState();
       updateCanvasCursor();
-      updateViewUI();
     }
 
-    function updateViewUI() {
-      const zoomPercent = Math.round(viewScale * 100);
-      document.getElementById('zoomStatus').textContent = `${zoomPercent}%`;
-      document.getElementById('zoomBadge').textContent = `${zoomPercent}%`;
-      document.getElementById('viewDebug').textContent =
-        `offsetX: ${Math.round(viewOffsetX)}, offsetY: ${Math.round(viewOffsetY)}, zoom: ${zoomPercent}%`;
-    }
-
+    // =========================================================
+    // TRANSFORMACIONS DE VISTA I ZOOM
+    // =========================================================
     function fitViewToCanvas() {
       viewScale = 1;
       viewOffsetX = 0;
@@ -641,7 +883,6 @@ endShape(CLOSE);</pre>
       const rect = getCanvasDisplayRect();
       const scaleX = width / rect.width;
       const scaleY = height / rect.height;
-
       return {
         x: (clientX - rect.left) * scaleX,
         y: (clientY - rect.top) * scaleY
@@ -670,7 +911,6 @@ endShape(CLOSE);</pre>
       const margin = 120;
       const scaledW = worldWidth * viewScale;
       const scaledH = worldHeight * viewScale;
-
       const minX = Math.min(width - scaledW - margin, margin);
       const maxX = Math.max(width - margin, width - scaledW + margin);
       const minY = Math.min(height - scaledH - margin, margin);
@@ -682,12 +922,9 @@ endShape(CLOSE);</pre>
 
     function zoomAtCanvasPoint(factor, canvasX, canvasY) {
       const before = canvasToWorld(canvasX, canvasY);
-
       viewScale = constrain(viewScale * factor, MIN_ZOOM, MAX_ZOOM);
-
       viewOffsetX = canvasX - before.x * viewScale;
       viewOffsetY = canvasY - before.y * viewScale;
-
       clampViewIfNeeded();
       redrawCanvas();
     }
@@ -700,51 +937,56 @@ endShape(CLOSE);</pre>
     }
 
     function findPointAtCanvas(canvasX, canvasY) {
-      const radius = Math.max(pointHitRadius, pointSize + 6);
-
+      const radius = Math.max(pointHitRadius, pointSize + 8);
       for (let i = currentPoints.length - 1; i >= 0; i--) {
         const p = currentPoints[i];
         const sp = worldToCanvas(p.x, p.y);
-        const d = dist(canvasX, canvasY, sp.x, sp.y);
-
-        if (d <= radius) return i;
+        if (dist(canvasX, canvasY, sp.x, sp.y) <= radius) {
+          return i;
+        }
       }
-
       return -1;
+    }
+
+    // =========================================================
+    // DIBUIX DE FORMES AMB API NATIVA DE P5.JS 2.4.0
+    // =========================================================
+    function renderShapeVertices24(type, points) {
+      if (type === 'vertex') {
+        for (const p of points) {
+          vertex(p.x, p.y);
+        }
+      } else if (type === 'splineVertex') {
+        for (const p of points) {
+          splineVertex(p.x, p.y);
+        }
+      } else if (type === 'bezierVertex') {
+        vertex(points[0].x, points[0].y);
+        for (let i = 1; i + 2 < points.length; i += 3) {
+          bezierVertex(points[i].x, points[i].y);
+          bezierVertex(points[i + 1].x, points[i + 1].y);
+          bezierVertex(points[i + 2].x, points[i + 2].y);
+        }
+      }
     }
 
     function drawSavedShape(shape, dimmed = false) {
       if (!shape || !shape.points || shape.points.length === 0) return;
-
+      const type = normalizeCurveType(shape.curveType);
       const rgb = hexToRgb(shape.fillColor || '#00aaff');
 
-      stroke(60, 60, 60, dimmed ? 90 : 140);
+      stroke(71, 85, 105, dimmed ? 100 : 160);
       strokeWeight(1.5 / viewScale);
 
       if (shape.useFill && rgb) {
-        fill(rgb.r, rgb.g, rgb.b, dimmed ? 50 : 100);
+        fill(rgb.r, rgb.g, rgb.b, dimmed ? 55 : 110);
       } else {
         noFill();
       }
 
       if (shape.points.length > 1) {
         beginShape();
-
-        if (shape.curveType === 'vertex') {
-          for (const p of shape.points) vertex(p.x, p.y);
-        } else if (shape.curveType === 'curveVertex') {
-          for (const p of shape.points) curveVertex(p.x, p.y);
-        } else if (shape.curveType === 'bezierVertex') {
-          vertex(shape.points[0].x, shape.points[0].y);
-          for (let i = 1; i + 2 < shape.points.length; i += 3) {
-            bezierVertex(
-              shape.points[i].x, shape.points[i].y,
-              shape.points[i + 1].x, shape.points[i + 1].y,
-              shape.points[i + 2].x, shape.points[i + 2].y
-            );
-          }
-        }
-
+        renderShapeVertices24(type, shape.points);
         if (shape.closeShape) endShape(CLOSE);
         else endShape();
       }
@@ -753,95 +995,117 @@ endShape(CLOSE);</pre>
     function drawCurrentShapeGeometry() {
       if (currentPoints.length === 0) return;
 
-      const fillHex = document.getElementById('fillColor')?.value || '#00aaff';
+      const fillHex = document.getElementById('quickFillColor')?.value || '#00aaff';
       const useFill = document.getElementById('useFill')?.checked ?? true;
       const closeShape = document.getElementById('closeShape')?.checked ?? true;
       const rgb = hexToRgb(fillHex);
 
+      // 1. Forma principal
       stroke(pointColor);
       strokeWeight(2.5 / viewScale);
 
       if (useFill && rgb) {
-        fill(rgb.r, rgb.g, rgb.b, 80);
+        fill(rgb.r, rgb.g, rgb.b, 85);
       } else {
         noFill();
       }
 
       if (currentPoints.length > 1) {
         beginShape();
-
-        if (currentCurveType === 'vertex') {
-          for (const p of currentPoints) vertex(p.x, p.y);
-        } else if (currentCurveType === 'curveVertex') {
-          for (const p of currentPoints) curveVertex(p.x, p.y);
-        } else if (currentCurveType === 'bezierVertex') {
-          vertex(currentPoints[0].x, currentPoints[0].y);
-
-          for (let i = 1; i + 2 < currentPoints.length; i += 3) {
-            bezierVertex(
-              currentPoints[i].x, currentPoints[i].y,
-              currentPoints[i + 1].x, currentPoints[i + 1].y,
-              currentPoints[i + 2].x, currentPoints[i + 2].y
-            );
-          }
-        }
-
+        renderShapeVertices24(currentCurveType, currentPoints);
         if (closeShape) endShape(CLOSE);
         else endShape();
       }
 
-      stroke(120, 120, 120, 120);
-      strokeWeight(1 / viewScale);
+      // 2. Guies visuals auxiliars
+      drawingContext.save();
+      drawingContext.setLineDash([5 / viewScale, 5 / viewScale]);
 
-      if (currentCurveType === 'vertex' || currentCurveType === 'curveVertex') {
+      if (currentCurveType === 'bezierVertex') {
+        stroke(139, 92, 246, 175);
+        strokeWeight(1.4 / viewScale);
+        for (let i = 1; i < currentPoints.length; i += 3) {
+          const anchorStart = currentPoints[i - 1];
+          const ctrl1 = currentPoints[i];
+          if (anchorStart && ctrl1) {
+            line(anchorStart.x, anchorStart.y, ctrl1.x, ctrl1.y);
+          }
+          const ctrl2 = currentPoints[i + 1];
+          const anchorEnd = currentPoints[i + 2];
+          if (ctrl2 && anchorEnd) {
+            line(ctrl2.x, ctrl2.y, anchorEnd.x, anchorEnd.y);
+          } else if (ctrl1 && ctrl2) {
+            line(ctrl1.x, ctrl1.y, ctrl2.x, ctrl2.y);
+          }
+        }
+      } else if (currentCurveType === 'splineVertex' && currentPoints.length >= 2) {
+        stroke(100, 116, 139, 100);
+        strokeWeight(1.1 / viewScale);
         for (let i = 0; i < currentPoints.length - 1; i++) {
           line(currentPoints[i].x, currentPoints[i].y, currentPoints[i + 1].x, currentPoints[i + 1].y);
         }
       }
+
+      drawingContext.restore();
+    }
+
+    function isBezierControlPoint(index) {
+      return currentCurveType === 'bezierVertex' && index > 0 && (index % 3 !== 0);
     }
 
     function drawCurrentShapePointsOverlay() {
       if (currentPoints.length === 0) return;
-
       const showLabels = document.getElementById('showPointLabels')?.checked ?? true;
 
       for (let i = 0; i < currentPoints.length; i++) {
         const p = currentPoints[i];
         const sp = worldToCanvas(p.x, p.y);
+        const isCtrl = isBezierControlPoint(i);
 
-        let fillCol = pointColor;
+        let fillCol = isCtrl ? '#8b5cf6' : pointColor;
         let outline = '#ffffff';
-        let size = pointSize;
+        let size = isCtrl ? Math.max(9, pointSize - 2) : pointSize;
 
         if (i === hoverPointIndex) {
-          fillCol = '#ffc107';
-          outline = '#000000';
-          size = pointSize + 3;
+          fillCol = '#f59e0b';
+          outline = '#0f172a';
+          size += 3;
         }
-
         if (i === selectedPointIndex) {
-          fillCol = '#0d6efd';
+          fillCol = '#2563eb';
           outline = '#ffffff';
-          size = pointSize + 5;
+          size += 5;
         }
-
         if (i === draggedPointIndex) {
-          fillCol = '#198754';
+          fillCol = '#10b981';
           outline = '#ffffff';
-          size = pointSize + 6;
+          size += 6;
         }
 
         stroke(outline);
-        strokeWeight(2);
+        strokeWeight(2.2);
         fill(fillCol);
-        circle(sp.x, sp.y, size);
+
+        if (isCtrl) {
+          push();
+          translate(sp.x, sp.y);
+          rotate(PI / 4);
+          rectMode(CENTER);
+          rect(0, 0, size * 0.85, size * 0.85, 2);
+          pop();
+        } else {
+          circle(sp.x, sp.y, size);
+        }
 
         if (showLabels) {
+          const labelText = isCtrl ? `c${i}` : `#${i + 1}`;
           noStroke();
-          fill(20);
+          fill(15, 23, 42);
           textSize(12);
+          textStyle(BOLD);
           textAlign(LEFT, BOTTOM);
-          text(`#${i + 1}`, sp.x + 8, sp.y - 6);
+          text(labelText, sp.x + 8, sp.y - 6);
+          textStyle(NORMAL);
         }
       }
     }
@@ -849,7 +1113,6 @@ endShape(CLOSE);</pre>
     function updateCanvasCursor() {
       const canvasElement = document.querySelector('#canvas-container canvas');
       if (!canvasElement) return;
-
       if (colorPickMode) {
         canvasElement.style.cursor = 'copy';
       } else if (pointerMode === 'drag-point') {
@@ -863,38 +1126,24 @@ endShape(CLOSE);</pre>
       }
     }
 
+    // =========================================================
+    // COLOR I PIPETA
+    // =========================================================
     function rgbToHex(r, g, b) {
-      return "#" + [r, g, b]
-        .map(v => {
-          const hex = v.toString(16);
-          return hex.length === 1 ? "0" + hex : hex;
-        })
-        .join("");
+      return "#" + [r, g, b].map(v => v.toString(16).padStart(2, '0')).join("");
     }
 
     function hexToRgb(hex) {
       if (!hex) return null;
-
       const clean = hex.replace('#', '');
       const num = parseInt(clean, 16);
-
       if (clean.length !== 6 || isNaN(num)) return null;
-
-      return {
-        r: (num >> 16) & 255,
-        g: (num >> 8) & 255,
-        b: num & 255
-      };
+      return { r: (num >> 16) & 255, g: (num >> 8) & 255, b: num & 255 };
     }
 
     function pickAverageColorFromUploadedImage(x, y, radius = 1) {
       if (!img) return null;
-
-      let totalR = 0;
-      let totalG = 0;
-      let totalB = 0;
-      let count = 0;
-
+      let totalR = 0, totalG = 0, totalB = 0, count = 0;
       for (let dx = -radius; dx <= radius; dx++) {
         for (let dy = -radius; dy <= radius; dy++) {
           const ix = Math.round(constrain(x + dx, 0, img.width - 1));
@@ -906,97 +1155,86 @@ endShape(CLOSE);</pre>
           count++;
         }
       }
-
       const r = Math.round(totalR / count);
       const g = Math.round(totalG / count);
       const b = Math.round(totalB / count);
-
       return { r, g, b, hex: rgbToHex(r, g, b) };
     }
 
+    function syncFillColorInputs(hex) {
+      lastPickedColor = hex;
+      document.getElementById('quickFillColor').value = hex;
+      document.getElementById('fillColor').value = hex;
+      document.getElementById('fillHexLabel').textContent = hex;
+    }
+
     function updatePipetteUI() {
-      const statusEl = document.getElementById('pipetteStatus');
       const buttonEl = document.getElementById('pickColorFromImage');
-
+      const badgeEl = document.getElementById('pipetteBadge');
       if (colorPickMode) {
-        statusEl.textContent = 'activada';
         buttonEl.classList.remove('btn-outline-info');
-        buttonEl.classList.add('btn-info');
+        buttonEl.classList.add('btn-info', 'text-white');
+        badgeEl.classList.remove('d-none');
       } else {
-        statusEl.textContent = 'desactivada';
-        buttonEl.classList.remove('btn-info');
+        buttonEl.classList.remove('btn-info', 'text-white');
         buttonEl.classList.add('btn-outline-info');
+        badgeEl.classList.add('d-none');
       }
-
       updateCanvasCursor();
     }
 
     // =========================================================
-    // POINTER EVENTS PREMIUM
+    // POINTER EVENTS (TÀCTIL + RATOLÍ + PINCH ZOOM)
     // =========================================================
-
     function setupPointerEvents() {
       const el = canvas.elt;
-
       el.addEventListener('pointerdown', onPointerDown, { passive: false });
       window.addEventListener('pointermove', onPointerMove, { passive: false });
       window.addEventListener('pointerup', onPointerUp, { passive: false });
       window.addEventListener('pointercancel', onPointerUp, { passive: false });
-
       el.addEventListener('wheel', onWheelZoom, { passive: false });
     }
 
     function onPointerDown(e) {
       e.preventDefault();
-
       const canvasPos = clientToCanvas(e.clientX, e.clientY);
       const worldPos = canvasToWorld(canvasPos.x, canvasPos.y);
 
       activePointers.set(e.pointerId, {
-        clientX: e.clientX,
-        clientY: e.clientY,
         canvasX: canvasPos.x,
-        canvasY: canvasPos.y,
-        worldX: worldPos.x,
-        worldY: worldPos.y
+        canvasY: canvasPos.y
       });
 
       if (canvas.elt.setPointerCapture) {
-        try {
-          canvas.elt.setPointerCapture(e.pointerId);
-        } catch (_) {}
+        try { canvas.elt.setPointerCapture(e.pointerId); } catch (_) {}
       }
 
       if (activePointers.size === 2) {
         startPinchMode();
-        return false;
+        return;
       }
 
       primaryPointerId = e.pointerId;
-
-      if (!isCanvasPointInside(canvasPos.x, canvasPos.y)) return false;
+      if (!isCanvasPointInside(canvasPos.x, canvasPos.y)) return;
 
       if (colorPickMode) {
         if (!img) {
-          alert('Primer has de pujar una imatge per poder agafar-ne un color.');
+          showToast('Puja primer una imatge de fons per usar la pipeta.');
           colorPickMode = false;
           updatePipetteUI();
-          redrawCanvas();
-          return false;
+          return;
         }
-
         const picked = pickAverageColorFromUploadedImage(worldPos.x, worldPos.y, 1);
         if (picked) {
-          lastPickedColor = picked.hex;
-          document.getElementById('fillColor').value = picked.hex;
+          syncFillColorInputs(picked.hex);
           document.getElementById('useFill').checked = true;
-          document.getElementById('pickedColorPreview').style.background = picked.hex;
+          document.getElementById('modalUseFill').checked = true;
+          showToast(`Color capturat: ${picked.hex}`);
         }
-
         colorPickMode = false;
         updatePipetteUI();
         redrawCanvas();
-        return false;
+        return;
       }
 
       const hitIndex = findPointAtCanvas(canvasPos.x, canvasPos.y);
@@ -1005,12 +1243,9 @@ endShape(CLOSE);</pre>
       gesture = {
         startScreenX: canvasPos.x,
         startScreenY: canvasPos.y,
-        startWorldX: worldPos.x,
-        startWorldY: worldPos.y,
         moved: false,
         startOffsetX: viewOffsetX,
-        startOffsetY: viewOffsetY,
-        pointIndex: hitIndex !== -1 ? hitIndex : null
+        startOffsetY: viewOffsetY
       };
 
       if (hitIndex !== -1) {
@@ -1022,7 +1257,6 @@ endShape(CLOSE);</pre>
       }
 
       redrawCanvas();
-      return false;
     }
 
     function onPointerMove(e) {
@@ -1030,36 +1264,33 @@ endShape(CLOSE);</pre>
         const canvasPos = clientToCanvas(e.clientX, e.clientY);
         if (isCanvasPointInside(canvasPos.x, canvasPos.y)) {
           const hitIndex = findPointAtCanvas(canvasPos.x, canvasPos.y);
-          hoverPointIndex = hitIndex !== -1 ? hitIndex : null;
-          updateCanvasCursor();
-          redraw();
+          if (hoverPointIndex !== hitIndex) {
+            hoverPointIndex = hitIndex !== -1 ? hitIndex : null;
+            updateCanvasCursor();
+            redraw();
+          }
         }
         return;
       }
 
       e.preventDefault();
-
       const canvasPos = clientToCanvas(e.clientX, e.clientY);
       const worldPos = canvasToWorld(canvasPos.x, canvasPos.y);
 
       activePointers.set(e.pointerId, {
-        clientX: e.clientX,
-        clientY: e.clientY,
         canvasX: canvasPos.x,
-        canvasY: canvasPos.y,
-        worldX: worldPos.x,
-        worldY: worldPos.y
+        canvasY: canvasPos.y
       });
 
       if (pointerMode === 'pinch' && activePointers.size >= 2) {
         updatePinchMode();
-        return false;
+        return;
       }
 
-      if (primaryPointerId !== e.pointerId) return false;
+      if (primaryPointerId !== e.pointerId) return;
 
       const moveDist = dist(canvasPos.x, canvasPos.y, gesture.startScreenX, gesture.startScreenY);
-      if (moveDist > 8) gesture.moved = true;
+      if (moveDist > 7) gesture.moved = true;
 
       if (pointerMode === 'drag-point' && draggedPointIndex !== null) {
         const pos = constrainPointToWorld(worldPos.x, worldPos.y);
@@ -1067,13 +1298,11 @@ endShape(CLOSE);</pre>
         currentPoints[draggedPointIndex].y = pos.y;
         selectedPointIndex = draggedPointIndex;
         redrawCanvas();
-        return false;
+        return;
       }
 
-      if (pointerMode === 'tap-or-pan') {
-        if (gesture.moved) {
-          pointerMode = 'pan';
-        }
+      if (pointerMode === 'tap-or-pan' && gesture.moved) {
+        pointerMode = 'pan';
       }
 
       if (pointerMode === 'pan') {
@@ -1083,27 +1312,18 @@ endShape(CLOSE);</pre>
         viewOffsetY = gesture.startOffsetY + dy;
         clampViewIfNeeded();
         redrawCanvas();
-        return false;
       }
-
-      const hitIndex = findPointAtCanvas(canvasPos.x, canvasPos.y);
-      hoverPointIndex = hitIndex !== -1 ? hitIndex : null;
-      updateCanvasCursor();
-      redraw();
-      return false;
     }
 
     function onPointerUp(e) {
-      if (!activePointers.has(e.pointerId)) return false;
+      if (!activePointers.has(e.pointerId)) return;
       e.preventDefault();
 
       const info = activePointers.get(e.pointerId);
       activePointers.delete(e.pointerId);
 
       if (canvas.elt.releasePointerCapture) {
-        try {
-          canvas.elt.releasePointerCapture(e.pointerId);
-        } catch (_) {}
+        try { canvas.elt.releasePointerCapture(e.pointerId); } catch (_) {}
       }
 
       if (pointerMode === 'pinch') {
@@ -1113,33 +1333,29 @@ endShape(CLOSE);</pre>
           draggedPointIndex = null;
           redrawCanvas();
         }
-        return false;
+        return;
       }
 
       if (primaryPointerId === e.pointerId) {
         if (pointerMode === 'tap-or-pan' && !gesture.moved) {
           const worldPos = canvasToWorld(info.canvasX, info.canvasY);
           const pos = constrainPointToWorld(worldPos.x, worldPos.y);
-          currentPoints.push(createVector(pos.x, pos.y));
+          currentPoints.push(createVector(Math.round(pos.x), Math.round(pos.y)));
           selectedPointIndex = currentPoints.length - 1;
         }
-
         if (pointerMode === 'drag-point') {
           draggedPointIndex = null;
         }
-
         pointerMode = 'idle';
         primaryPointerId = null;
       }
 
       redrawCanvas();
-      return false;
     }
 
     function startPinchMode() {
       const ids = [...activePointers.keys()];
       if (ids.length < 2) return;
-
       const p1 = activePointers.get(ids[0]);
       const p2 = activePointers.get(ids[1]);
 
@@ -1155,25 +1371,23 @@ endShape(CLOSE);</pre>
         p2: ids[1],
         startDistance: dist(p1.canvasX, p1.canvasY, p2.canvasX, p2.canvasY),
         startScale: viewScale,
-        startOffsetX: viewOffsetX,
-        startOffsetY: viewOffsetY,
         startWorldCenterX: centerWorld.x,
         startWorldCenterY: centerWorld.y
       };
-
       redrawCanvas();
     }
 
     function updatePinchMode() {
       const p1 = activePointers.get(pinchState.p1);
       const p2 = activePointers.get(pinchState.p2);
-      if (!p1 || !p2) return;
+      if (!p1 || !p2 || pinchState.startDistance <= 0) return;
 
       const currentDistance = dist(p1.canvasX, p1.canvasY, p2.canvasX, p2.canvasY);
-      if (pinchState.startDistance <= 0) return;
-
-      let nextScale = pinchState.startScale * (currentDistance / pinchState.startDistance);
-      nextScale = constrain(nextScale, MIN_ZOOM, MAX_ZOOM);
+      const nextScale = constrain(
+        pinchState.startScale * (currentDistance / pinchState.startDistance),
+        MIN_ZOOM,
+        MAX_ZOOM
+      );
 
       const centerCanvasX = (p1.canvasX + p2.canvasX) / 2;
       const centerCanvasY = (p1.canvasY + p2.canvasY) / 2;
@@ -1188,42 +1402,166 @@ endShape(CLOSE);</pre>
 
     function onWheelZoom(e) {
       e.preventDefault();
-
       const rect = getCanvasDisplayRect();
       const canvasX = (e.clientX - rect.left) * (width / rect.width);
       const canvasY = (e.clientY - rect.top) * (height / rect.height);
-
       const factor = e.deltaY < 0 ? 1.12 : 1 / 1.12;
       zoomAtCanvasPoint(factor, canvasX, canvasY);
     }
 
+    // =========================================================
+    // GESTIÓ DE PUNTS I PRECISION NUDGE (COMPATIBLE P5.JS 2.4)
+    // =========================================================
     function deleteSelectedPoint() {
       if (selectedPointIndex === null) return;
-
       currentPoints.splice(selectedPointIndex, 1);
-
       if (currentPoints.length === 0) {
         selectedPointIndex = null;
       } else if (selectedPointIndex >= currentPoints.length) {
         selectedPointIndex = currentPoints.length - 1;
       }
-
       redrawCanvas();
     }
 
-    function keyPressed() {
-      const activeTag = document.activeElement?.tagName?.toLowerCase();
-      const isTyping = activeTag === 'input' || activeTag === 'textarea';
-      if (isTyping) return;
+    function nudgeSelectedPoint(dx, dy) {
+      if (selectedPointIndex === null || !currentPoints[selectedPointIndex]) return;
+      const p = currentPoints[selectedPointIndex];
+      const constrained = constrainPointToWorld(Math.round(p.x) + dx, Math.round(p.y) + dy);
+      p.x = constrained.x;
+      p.y = constrained.y;
+      redrawCanvas();
+    }
 
-      if ((keyCode === DELETE || keyCode === BACKSPACE) && selectedPointIndex !== null) {
-        deleteSelectedPoint();
+    function keyPressed(event) {
+      const activeTag = document.activeElement?.tagName?.toLowerCase();
+      if (activeTag === 'input' || activeTag === 'textarea') return;
+
+      const pressedKey = event?.key || key;
+
+      if ((event?.ctrlKey || event?.metaKey) && (pressedKey === 'z' || pressedKey === 'Z')) {
+        if (currentPoints.length > 0) {
+          currentPoints.pop();
+          if (selectedPointIndex >= currentPoints.length) {
+            selectedPointIndex = currentPoints.length > 0 ? currentPoints.length - 1 : null;
+          }
+          redrawCanvas();
+        }
+        return false;
+      }
+
+      if (pressedKey === 'Escape') {
+        selectedPointIndex = null;
+        colorPickMode = false;
+        updatePipetteUI();
+        redrawCanvas();
+        return false;
+      }
+
+      if (selectedPointIndex !== null) {
+        const step = event?.shiftKey ? 10 : 1;
+        if (pressedKey === 'Delete' || pressedKey === 'Backspace') {
+          deleteSelectedPoint();
+          return false;
+        } else if (pressedKey === 'ArrowLeft') {
+          nudgeSelectedPoint(-step, 0);
+          return false;
+        } else if (pressedKey === 'ArrowRight') {
+          nudgeSelectedPoint(step, 0);
+          return false;
+        } else if (pressedKey === 'ArrowUp') {
+          nudgeSelectedPoint(0, -step);
+          return false;
+        } else if (pressedKey === 'ArrowDown') {
+          nudgeSelectedPoint(0, step);
+          return false;
+        }
       }
     }
 
+    // =========================================================
+    // ACTUALITZACIÓ D'INTERFÍCIE DINÀMICA
+    // =========================================================
+    function setCurveType(type) {
+      currentCurveType = normalizeCurveType(type);
+      document.querySelectorAll('.vertex-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.curve === currentCurveType);
+      });
+      redrawCanvas();
+    }
+
+    function updateUIState() {
+      const zoomPercent = Math.round(viewScale * 100);
+      document.getElementById('zoomBadge').textContent = `${zoomPercent}%`;
+
+      document.getElementById('pointsCountBadge').textContent = `${currentPoints.length} ${currentPoints.length === 1 ? 'punt' : 'punts'}`;
+      document.getElementById('shapeCount').textContent = shapes.length;
+
+      const editingBadge = document.getElementById('editingBadge');
+      const saveBtnLabel = document.getElementById('saveBtnLabel');
+      if (editingShapeIndex !== null && shapes[editingShapeIndex]) {
+        editingBadge.textContent = `Editant: ${shapes[editingShapeIndex].name}`;
+        editingBadge.classList.add('text-primary');
+        saveBtnLabel.textContent = 'Actualitza forma';
+      } else {
+        editingBadge.textContent = 'Nova forma';
+        editingBadge.classList.remove('text-primary');
+        saveBtnLabel.textContent = 'Desa forma';
+      }
+
+      // Guia dinàmica segons el mode de vèrtex (p5.js 2.4)
+      const hintText = document.getElementById('modeHintText');
+      if (currentCurveType === 'vertex') {
+        hintText.innerHTML = '<strong>vertex(x, y):</strong> Toca el llenç per afegir cantonades rectes.';
+      } else if (currentCurveType === 'bezierVertex') {
+        const rem = currentPoints.length > 0 ? (currentPoints.length - 1) % 3 : 0;
+        if (currentPoints.length === 0) {
+          hintText.innerHTML = '<strong>bezierVertex(x, y):</strong> Toca per posar el 1r punt d’inici (àncora).';
+        } else if (rem === 0) {
+          hintText.innerHTML = '<strong>bezierVertex(x, y):</strong> Tram completat! Afegeix 3 punts més per al següent tram.';
+        } else {
+          const faltants = 3 - rem;
+          hintText.innerHTML = `<strong>bezierVertex(x, y):</strong> Falten <strong>${faltants}</strong> ${faltants === 1 ? 'punt' : 'punts'} (control 1, control 2 i final) per dibuixar el tram.`;
+        }
+      } else if (currentCurveType === 'splineVertex') {
+        if (currentPoints.length < 3) {
+          hintText.innerHTML = `<strong>splineVertex(x, y):</strong> Afegeix almenys ${3 - currentPoints.length} punts més per dibuixar la corba suau.`;
+        } else {
+          hintText.innerHTML = '<strong>splineVertex(x, y):</strong> La corba suau passa directament per tots els punts donats.';
+        }
+      }
+
+      // Barra de precisió del punt seleccionat
+      const nudgeBar = document.getElementById('nudgeBar');
+      if (selectedPointIndex !== null && currentPoints[selectedPointIndex]) {
+        const p = currentPoints[selectedPointIndex];
+        nudgeBar.classList.add('visible');
+        document.getElementById('selectedPointTag').textContent = `Punt #${selectedPointIndex + 1}`;
+
+        let role = 'Vèrtex';
+        if (currentCurveType === 'bezierVertex') {
+          if (selectedPointIndex === 0) role = 'Inici (àncora)';
+          else if (selectedPointIndex % 3 === 1) role = 'Control 1 (rombe)';
+          else if (selectedPointIndex % 3 === 2) role = 'Control 2 (rombe)';
+          else role = 'Final tram (àncora)';
+        } else if (currentCurveType === 'splineVertex') {
+          role = 'Punt spline';
+        }
+        document.getElementById('selectedPointRole').textContent = role;
+
+        const inputX = document.getElementById('coordInputX');
+        const inputY = document.getElementById('coordInputY');
+        if (document.activeElement !== inputX) inputX.value = Math.round(p.x);
+        if (document.activeElement !== inputY) inputY.value = Math.round(p.y);
+      } else {
+        nudgeBar.classList.remove('visible');
+      }
+    }
+
+    // =========================================================
+    // FORMES DESADES I EXPORTACIÓ DE CODI P5.JS 2.4.0
+    // =========================================================
     function beginNewShape() {
       currentPoints = [];
-      currentCurveType = document.getElementById('curveType').value;
       editingShapeIndex = null;
       selectedPointIndex = null;
       draggedPointIndex = null;
@@ -1233,69 +1571,73 @@ endShape(CLOSE);</pre>
       primaryPointerId = null;
 
       document.getElementById('shapeName').value = '';
-      document.getElementById('fillColor').value = lastPickedColor || '#00aaff';
+      document.getElementById('shapeName').classList.remove('is-invalid');
+      syncFillColorInputs(lastPickedColor || '#00aaff');
       document.getElementById('useFill').checked = true;
       document.getElementById('closeShape').checked = true;
+      document.getElementById('modalUseFill').checked = true;
+      document.getElementById('modalCloseShape').checked = true;
 
-      redrawCanvas();
       renderShapesList();
+      redrawCanvas();
     }
 
     function openModalWithCurrentData() {
+      const nameInput = document.getElementById('shapeName');
+      nameInput.classList.remove('is-invalid');
+
       if (editingShapeIndex !== null && shapes[editingShapeIndex]) {
         const shape = shapes[editingShapeIndex];
-        document.getElementById('shapeName').value = shape.name;
-        document.getElementById('fillColor').value = shape.fillColor;
-        document.getElementById('useFill').checked = shape.useFill;
-        document.getElementById('closeShape').checked = shape.closeShape;
-        document.getElementById('pickedColorPreview').style.background = shape.fillColor;
+        nameInput.value = shape.name;
+        syncFillColorInputs(shape.fillColor);
+        document.getElementById('modalUseFill').checked = shape.useFill;
+        document.getElementById('modalCloseShape').checked = shape.closeShape;
       } else {
-        document.getElementById('fillColor').value = lastPickedColor || '#00aaff';
-        document.getElementById('pickedColorPreview').style.background = lastPickedColor || '#00aaff';
+        syncFillColorInputs(document.getElementById('quickFillColor').value);
+        document.getElementById('modalUseFill').checked = document.getElementById('useFill').checked;
+        document.getElementById('modalCloseShape').checked = document.getElementById('closeShape').checked;
       }
     }
 
     function saveCurrentShape() {
       if (currentPoints.length === 0) {
-        document.getElementById('generatedCode').textContent =
-          '// No hi ha punts a la forma actual. Afegeix punts abans de desar.';
+        showToast('Afegeix almenys un punt al llenç abans de desar.');
         return false;
       }
 
-      const rawName = document.getElementById('shapeName').value;
-      const trimmedName = rawName.trim();
-
-      if (!trimmedName) {
-        alert('Has d’escriure obligatòriament el nom de l’àrea.');
-        document.getElementById('shapeName').focus();
+      const nameInput = document.getElementById('shapeName');
+      const rawName = nameInput.value;
+      if (!rawName.trim()) {
+        nameInput.classList.add('is-invalid');
+        nameInput.focus();
         return false;
       }
+      nameInput.classList.remove('is-invalid');
 
       const fillColor = document.getElementById('fillColor').value;
-      const useFill = document.getElementById('useFill').checked;
-      const closeShape = document.getElementById('closeShape').checked;
+      const useFill = document.getElementById('modalUseFill').checked;
+      const closeShape = document.getElementById('modalCloseShape').checked;
+
+      syncFillColorInputs(fillColor);
+      document.getElementById('useFill').checked = useFill;
+      document.getElementById('closeShape').checked = closeShape;
 
       const shapeData = {
-        name: rawName,
+        name: rawName.trim(),
         curveType: currentCurveType,
         fillColor,
         useFill,
         closeShape,
-        points: currentPoints.map(p => ({
-          x: Math.round(p.x),
-          y: Math.round(p.y)
-        }))
+        points: currentPoints.map(p => ({ x: Math.round(p.x), y: Math.round(p.y) }))
       };
 
-      if (editingShapeIndex !== null) {
+      const isUpdate = editingShapeIndex !== null;
+      if (isUpdate) {
         shapes[editingShapeIndex] = shapeData;
       } else {
         shapes.push(shapeData);
         editingShapeIndex = shapes.length - 1;
       }
-
-      lastPickedColor = fillColor;
-      document.getElementById('pickedColorPreview').style.background = fillColor;
 
       renderShapesList();
       updateExportCode();
@@ -1303,10 +1645,9 @@ endShape(CLOSE);</pre>
 
       const modalEl = document.getElementById('shapeModal');
       const modalInstance = bootstrap.Modal.getInstance(modalEl);
-      if (modalInstance) {
-        modalInstance.hide();
-      }
+      if (modalInstance) modalInstance.hide();
 
+      showToast(isUpdate ? `Forma "${shapeData.name}" actualitzada` : `Forma "${shapeData.name}" desada`);
       return true;
     }
 
@@ -1315,9 +1656,8 @@ endShape(CLOSE);</pre>
       if (!shape) return;
 
       editingShapeIndex = index;
-      currentCurveType = shape.curveType;
+      currentCurveType = normalizeCurveType(shape.curveType);
       currentPoints = shape.points.map(p => createVector(p.x, p.y));
-
       selectedPointIndex = null;
       draggedPointIndex = null;
       hoverPointIndex = null;
@@ -1325,12 +1665,13 @@ endShape(CLOSE);</pre>
       activePointers.clear();
       primaryPointerId = null;
 
-      document.getElementById('curveType').value = shape.curveType;
+      setCurveType(currentCurveType);
       document.getElementById('shapeName').value = shape.name;
-      document.getElementById('fillColor').value = shape.fillColor;
+      syncFillColorInputs(shape.fillColor);
       document.getElementById('useFill').checked = shape.useFill;
       document.getElementById('closeShape').checked = shape.closeShape;
-      document.getElementById('pickedColorPreview').style.background = shape.fillColor;
+      document.getElementById('modalUseFill').checked = shape.useFill;
+      document.getElementById('modalCloseShape').checked = shape.closeShape;
 
       renderShapesList();
       redrawCanvas();
@@ -1339,14 +1680,29 @@ endShape(CLOSE);</pre>
     function duplicateShape(index) {
       const original = shapes[index];
       if (!original) return;
-
       const copy = {
         ...original,
+        curveType: normalizeCurveType(original.curveType),
         name: `${original.name} còpia`,
-        points: original.points.map(p => ({ x: p.x, y: p.y }))
+        points: original.points.map(p => ({ x: p.x + 15, y: p.y + 15 }))
       };
-
       shapes.push(copy);
+      renderShapesList();
+      updateExportCode();
+      redrawCanvas();
+      showToast('Forma duplicada');
+    }
+
+    function moveShapeOrder(index, direction) {
+      const targetIndex = index + direction;
+      if (targetIndex < 0 || targetIndex >= shapes.length) return;
+      const temp = shapes[index];
+      shapes[index] = shapes[targetIndex];
+      shapes[targetIndex] = temp;
+
+      if (editingShapeIndex === index) editingShapeIndex = targetIndex;
+      else if (editingShapeIndex === targetIndex) editingShapeIndex = index;
+
       renderShapesList();
       updateExportCode();
       redrawCanvas();
@@ -1354,133 +1710,105 @@ endShape(CLOSE);</pre>
 
     function deleteShape(index) {
       shapes.splice(index, 1);
-
       if (editingShapeIndex === index) {
         beginNewShape();
       } else if (editingShapeIndex !== null && editingShapeIndex > index) {
         editingShapeIndex--;
       }
-
       renderShapesList();
       updateExportCode();
       redrawCanvas();
+      showToast('Forma esborrada');
     }
 
-    // =========================================================
-    // HELPERS PER A LA LLISTA DE FORMES DESADES
-    // =========================================================
-    function bindPointerAction(element, callback, stopBubble = true) {
-      if (!element) return;
-
-      element.addEventListener('pointerup', function (e) {
-        e.preventDefault();
-        if (stopBubble) e.stopPropagation();
-        callback(e);
-      }, { passive: false });
-    }
-
-    function resetSavedShapesInteractionState() {
-      hoverPointIndex = null;
-      draggedPointIndex = null;
-      pointerMode = 'idle';
-      activePointers.clear();
-      primaryPointerId = null;
-    }
-
-    // =========================================================
-    // RENDER DE FORMES DESADES (SOLUCIÓ INTEGRADA)
-    // =========================================================
     function renderShapesList() {
       const container = document.getElementById('shapesList');
-
       if (shapes.length === 0) {
-        container.innerHTML = '<div class="text-muted small">Encara no hi ha cap forma desada.</div>';
-        updateCounters();
+        container.innerHTML = `
+          <div class="text-center text-muted py-4 px-2 border rounded-3 bg-light">
+            <i class="fa-solid fa-shapes fa-2x mb-2 opacity-50"></i>
+            <p class="small mb-0">Encara no hi ha cap forma desada.<br>Dibuixa punts al llenç i prem <strong>Desa forma</strong>.</p>
+          </div>`;
+        updateUIState();
         return;
       }
 
       container.innerHTML = '';
-
       shapes.forEach((shape, index) => {
+        const type = normalizeCurveType(shape.curveType);
         const item = document.createElement('div');
         item.className = 'shape-item' + (index === editingShapeIndex ? ' active' : '');
-        item.style.cursor = 'pointer';
-        item.style.touchAction = 'manipulation';
 
         item.innerHTML = `
           <div class="d-flex justify-content-between align-items-start gap-2">
-            <div>
-              <div class="fw-semibold">${escapeHtml(shape.name)}</div>
-              <div class="small text-muted">
-                <span class="shape-color-preview" style="background:${shape.fillColor};"></span>
-                <span class="small-code">Comentari + fill + coordenades absolutes</span>
-              </div>
-              <div class="mt-2 d-flex flex-wrap gap-1">
-                <span class="badge text-bg-light">${shape.curveType}</span>
-                <span class="badge text-bg-light">${shape.points.length} punts</span>
-                <span class="badge text-bg-light">${shape.closeShape ? 'tancada' : 'oberta'}</span>
-                <span class="badge text-bg-light">${shape.useFill ? 'amb fill' : 'sense fill'}</span>
-              </div>
+            <div class="d-flex align-items-center gap-2 min-w-0">
+              <span class="shape-color-dot" style="background:${shape.useFill ? shape.fillColor : 'transparent'};"></span>
+              <div class="fw-bold text-truncate">${escapeHtml(shape.name)}</div>
+            </div>
+            <div class="btn-group btn-group-sm" role="group">
+              <button type="button" class="btn btn-light border py-0 px-2 shape-move-up" title="Pujar capa" ${index === 0 ? 'disabled' : ''}>
+                <i class="fa-solid fa-chevron-up" style="font-size:0.7rem;"></i>
+              </button>
+              <button type="button" class="btn btn-light border py-0 px-2 shape-move-down" title="Baixar capa" ${index === shapes.length - 1 ? 'disabled' : ''}>
+                <i class="fa-solid fa-chevron-down" style="font-size:0.7rem;"></i>
+              </button>
             </div>
           </div>
 
-          <div class="d-flex flex-wrap gap-2 mt-3">
-            <button type="button" class="btn btn-outline-secondary btn-sm shape-action-edit">
+          <div class="mt-2 d-flex flex-wrap gap-1">
+            <span class="badge text-bg-light border text-dark">${type}</span>
+            <span class="badge text-bg-light border text-secondary">${shape.points.length} punts</span>
+            <span class="badge text-bg-light border text-secondary">${shape.closeShape ? 'CLOSE' : 'oberta'}</span>
+          </div>
+
+          <div class="d-flex gap-2 mt-2 pt-2 border-top">
+            <button type="button" class="btn btn-outline-primary btn-sm flex-fill shape-action-edit">
               <i class="fa-solid fa-pen"></i> Edita
             </button>
-            <button type="button" class="btn btn-outline-secondary btn-sm shape-action-duplicate">
-              <i class="fa-solid fa-clone"></i> Duplica
+            <button type="button" class="btn btn-outline-secondary btn-sm shape-action-duplicate" title="Duplica">
+              <i class="fa-solid fa-clone"></i>
             </button>
-            <button type="button" class="btn btn-outline-danger btn-sm shape-action-delete">
-              <i class="fa-solid fa-trash"></i> Esborra
+            <button type="button" class="btn btn-outline-danger btn-sm shape-action-delete" title="Esborra">
+              <i class="fa-solid fa-trash"></i>
             </button>
           </div>
         `;
 
-        const editBtn = item.querySelector('.shape-action-edit');
-        const duplicateBtn = item.querySelector('.shape-action-duplicate');
-        const deleteBtn = item.querySelector('.shape-action-delete');
-
-        const selectThisShape = () => {
-          resetSavedShapesInteractionState();
+        item.addEventListener('click', () => loadShapeForEditing(index));
+        item.querySelector('.shape-action-edit').addEventListener('click', (e) => {
+          e.stopPropagation();
           loadShapeForEditing(index);
-        };
-
-        // La targeta sencera selecciona la forma
-        bindPointerAction(item, function () {
-          selectThisShape();
-        }, false);
-
-        // El botó Edita també selecciona la forma
-        bindPointerAction(editBtn, function () {
-          selectThisShape();
         });
-
-        // Duplica
-        bindPointerAction(duplicateBtn, function () {
-          resetSavedShapesInteractionState();
+        item.querySelector('.shape-action-duplicate').addEventListener('click', (e) => {
+          e.stopPropagation();
           duplicateShape(index);
         });
-
-        // Esborra
-        bindPointerAction(deleteBtn, function () {
-          resetSavedShapesInteractionState();
+        item.querySelector('.shape-action-delete').addEventListener('click', (e) => {
+          e.stopPropagation();
           deleteShape(index);
+        });
+        item.querySelector('.shape-move-up').addEventListener('click', (e) => {
+          e.stopPropagation();
+          moveShapeOrder(index, -1);
+        });
+        item.querySelector('.shape-move-down').addEventListener('click', (e) => {
+          e.stopPropagation();
+          moveShapeOrder(index, 1);
         });
 
         container.appendChild(item);
       });
 
-      updateCounters();
+      updateUIState();
     }
 
     function shapeToCode(shape) {
+      const type = normalizeCurveType(shape.curveType);
       if (!shape.points || shape.points.length === 0) {
         return `// ${shape.name || 'Àrea sense nom'}\n// Aquesta forma no té punts.\n`;
       }
 
       let code = `// ${shape.name}\n`;
-
       const rgb = hexToRgb(shape.fillColor);
 
       if (shape.useFill && rgb) {
@@ -1491,76 +1819,37 @@ endShape(CLOSE);</pre>
 
       code += `beginShape();\n`;
 
-      if (shape.curveType === 'vertex') {
+      if (type === 'vertex') {
         shape.points.forEach(p => {
           code += `vertex(${p.x}, ${p.y});\n`;
         });
-      } else if (shape.curveType === 'curveVertex') {
+      } else if (type === 'splineVertex') {
         shape.points.forEach(p => {
-          code += `curveVertex(${p.x}, ${p.y});\n`;
+          code += `splineVertex(${p.x}, ${p.y});\n`;
         });
-      } else if (shape.curveType === 'bezierVertex') {
+      } else if (type === 'bezierVertex') {
         code += `vertex(${shape.points[0].x}, ${shape.points[0].y});\n`;
-
         for (let i = 1; i + 2 < shape.points.length; i += 3) {
           const p1 = shape.points[i];
           const p2 = shape.points[i + 1];
           const p3 = shape.points[i + 2];
-
-          code += `bezierVertex(${p1.x}, ${p1.y}, ${p2.x}, ${p2.y}, ${p3.x}, ${p3.y});\n`;
+          code += `bezierVertex(${p1.x}, ${p1.y});\n`;
+          code += `bezierVertex(${p2.x}, ${p2.y});\n`;
+          code += `bezierVertex(${p3.x}, ${p3.y});\n`;
         }
       }
 
-      if (shape.closeShape) {
-        code += `endShape(CLOSE);\n`;
-      } else {
-        code += `endShape();\n`;
-      }
-
+      code += shape.closeShape ? `endShape(CLOSE);\n` : `endShape();\n`;
       return code;
     }
 
     function updateExportCode() {
       const codeBox = document.getElementById('generatedCode');
-
       if (shapes.length === 0) {
         codeBox.textContent = '// Encara no hi ha cap forma desada.';
         return;
       }
-
-      let exportCode = '';
-
-      shapes.forEach((shape, index) => {
-        exportCode += shapeToCode(shape);
-        if (index < shapes.length - 1) {
-          exportCode += '\n';
-        }
-      });
-
-      codeBox.textContent = exportCode;
-    }
-
-    function updateCounters() {
-      document.getElementById('currentPointCount').textContent = currentPoints.length;
-      document.getElementById('shapeCount').textContent = shapes.length;
-
-      document.getElementById('selectedPointInfo').textContent =
-        selectedPointIndex !== null ? `#${selectedPointIndex + 1}` : 'cap';
-
-      if (selectedPointIndex !== null && currentPoints[selectedPointIndex]) {
-        const p = currentPoints[selectedPointIndex];
-        document.getElementById('selectedPointCoords').textContent =
-          `x: ${Math.round(p.x)}, y: ${Math.round(p.y)}`;
-      } else {
-        document.getElementById('selectedPointCoords').textContent = 'cap';
-      }
-
-      let statusText = 'Nova forma';
-      if (editingShapeIndex !== null && shapes[editingShapeIndex]) {
-        statusText = `Editant: ${shapes[editingShapeIndex].name}`;
-      }
-
-      document.getElementById('editingStatus').textContent = statusText;
+      codeBox.textContent = shapes.map(shapeToCode).join('\n');
     }
 
     function escapeHtml(text) {
@@ -1570,49 +1859,27 @@ endShape(CLOSE);</pre>
     }
 
     // =========================================================
-    // JSON PROJECTES
+    // PROJECTES JSON I LOCALSTORAGE
     // =========================================================
-
     function clonePoints(points) {
       if (!Array.isArray(points)) return [];
       return points
         .filter(p => p && Number.isFinite(Number(p.x)) && Number.isFinite(Number(p.y)))
-        .map(p => ({
-          x: Number(p.x),
-          y: Number(p.y)
-        }));
-    }
-
-    function cloneShapesForProject(shapesList) {
-      if (!Array.isArray(shapesList)) return [];
-
-      return shapesList.map(shape => ({
-        name: typeof shape.name === 'string' ? shape.name : 'àrea',
-        curveType: ['vertex', 'curveVertex', 'bezierVertex'].includes(shape.curveType) ? shape.curveType : 'vertex',
-        fillColor: typeof shape.fillColor === 'string' ? shape.fillColor : '#00aaff',
-        useFill: !!shape.useFill,
-        closeShape: shape.closeShape !== false,
-        points: clonePoints(shape.points)
-      }));
+        .map(p => ({ x: Math.round(Number(p.x)), y: Math.round(Number(p.y)) }));
     }
 
     function buildProjectData() {
       return {
-        app: 'p5-shape-editor-ultra-premium-absolute',
+        app: 'p5-shape-editor-2.4',
         version: PROJECT_VERSION,
         exportedAt: new Date().toISOString(),
-        world: {
-          width: worldWidth,
-          height: worldHeight
-        },
-        image: {
-          dataUrl: imgDataUrl || null
-        },
+        world: { width: worldWidth, height: worldHeight },
+        image: { dataUrl: imgDataUrl || null },
         ui: {
           pointColor,
           pointSize,
           currentCurveType,
-          fillColor: document.getElementById('fillColor').value,
+          fillColor: document.getElementById('quickFillColor').value,
           useFill: document.getElementById('useFill').checked,
           closeShape: document.getElementById('closeShape').checked,
           shapeName: document.getElementById('shapeName').value,
@@ -1620,381 +1887,432 @@ endShape(CLOSE);</pre>
           showPointLabels: document.getElementById('showPointLabels').checked,
           showSavedShapes: document.getElementById('showSavedShapes').checked
         },
-        view: {
-          scale: viewScale,
-          offsetX: viewOffsetX,
-          offsetY: viewOffsetY
-        },
+        view: { scale: viewScale, offsetX: viewOffsetX, offsetY: viewOffsetY },
         editing: {
           editingShapeIndex,
           selectedPointIndex,
-          currentPoints: currentPoints.map(p => ({ x: Number(p.x), y: Number(p.y) }))
+          currentPoints: currentPoints.map(p => ({ x: Math.round(p.x), y: Math.round(p.y) }))
         },
-        shapes: cloneShapesForProject(shapes)
-      };
-    }
-
-    function normalizeProjectData(data) {
-      const safe = (data && typeof data === 'object') ? data : {};
-
-      return {
-        app: safe.app || 'p5-shape-editor-ultra-premium-absolute',
-        version: safe.version || 'unknown',
-        world: {
-          width: Number.isFinite(Number(safe?.world?.width)) ? Number(safe.world.width) : 900,
-          height: Number.isFinite(Number(safe?.world?.height)) ? Number(safe.world.height) : 550
-        },
-        image: {
-          dataUrl: typeof safe?.image?.dataUrl === 'string' ? safe.image.dataUrl : null
-        },
-        ui: {
-          pointColor: typeof safe?.ui?.pointColor === 'string' ? safe.ui.pointColor : '#ff0000',
-          pointSize: Number.isFinite(Number(safe?.ui?.pointSize)) ? Number(safe.ui.pointSize) : 11,
-          currentCurveType: ['vertex', 'curveVertex', 'bezierVertex'].includes(safe?.ui?.currentCurveType)
-            ? safe.ui.currentCurveType
-            : 'vertex',
-          fillColor: typeof safe?.ui?.fillColor === 'string' ? safe.ui.fillColor : '#00aaff',
-          useFill: safe?.ui?.useFill !== false,
-          closeShape: safe?.ui?.closeShape !== false,
-          shapeName: typeof safe?.ui?.shapeName === 'string' ? safe.ui.shapeName : '',
-          lastPickedColor: typeof safe?.ui?.lastPickedColor === 'string' ? safe.ui.lastPickedColor : '#00aaff',
-          showPointLabels: safe?.ui?.showPointLabels !== false,
-          showSavedShapes: safe?.ui?.showSavedShapes !== false
-        },
-        view: {
-          scale: Number.isFinite(Number(safe?.view?.scale)) ? Number(safe.view.scale) : 1,
-          offsetX: Number.isFinite(Number(safe?.view?.offsetX)) ? Number(safe.view.offsetX) : 0,
-          offsetY: Number.isFinite(Number(safe?.view?.offsetY)) ? Number(safe.view.offsetY) : 0
-        },
-        editing: {
-          editingShapeIndex: Number.isInteger(safe?.editing?.editingShapeIndex) ? safe.editing.editingShapeIndex : null,
-          selectedPointIndex: Number.isInteger(safe?.editing?.selectedPointIndex) ? safe.editing.selectedPointIndex : null,
-          currentPoints: clonePoints(safe?.editing?.currentPoints)
-        },
-        shapes: cloneShapesForProject(safe.shapes)
+        shapes: shapes.map(s => ({
+          name: typeof s.name === 'string' ? s.name : 'àrea',
+          curveType: normalizeCurveType(s.curveType),
+          fillColor: typeof s.fillColor === 'string' ? s.fillColor : '#00aaff',
+          useFill: !!s.useFill,
+          closeShape: s.closeShape !== false,
+          points: clonePoints(s.points)
+        }))
       };
     }
 
     function loadImageFromDataUrl(dataUrl) {
       return new Promise((resolve, reject) => {
-        loadImage(
-          dataUrl,
-          loadedImg => resolve(loadedImg),
-          err => reject(err)
-        );
+        let settled = false;
+        const done = (loaded) => {
+          if (!settled) {
+            settled = true;
+            resolve(loaded);
+          }
+        };
+        const fail = (err) => {
+          if (!settled) {
+            settled = true;
+            reject(err);
+          }
+        };
+        try {
+          const result = loadImage(dataUrl, done, fail);
+          if (result && typeof result.then === 'function') {
+            result.then(done).catch(fail);
+          }
+        } catch (err) {
+          fail(err);
+        }
       });
     }
 
-    async function applyProjectData(projectData) {
-      const project = normalizeProjectData(projectData);
+    function isValidProjectPayload(data) {
+      if (!data || typeof data !== 'object' || Array.isArray(data)) return false;
+      const hasShapes = Array.isArray(data.shapes);
+      const hasEditing = data.editing && typeof data.editing === 'object';
+      const hasWorld = data.world && typeof data.world === 'object';
+      return hasShapes || hasEditing || hasWorld;
+    }
 
+    async function applyProjectData(data) {
+      const safe = (data && typeof data === 'object') ? data : {};
       activePointers.clear();
       primaryPointerId = null;
       pointerMode = 'idle';
       draggedPointIndex = null;
       hoverPointIndex = null;
+      colorPickMode = false;
+      updatePipetteUI();
 
-      if (project.image.dataUrl) {
+      if (safe?.image?.dataUrl) {
         try {
-          const loadedImg = await loadImageFromDataUrl(project.image.dataUrl);
+          const loadedImg = await loadImageFromDataUrl(safe.image.dataUrl);
           img = loadedImg;
-          imgDataUrl = project.image.dataUrl;
+          imgDataUrl = safe.image.dataUrl;
           worldWidth = loadedImg.width;
           worldHeight = loadedImg.height;
-        } catch (error) {
+        } catch (_) {
           img = null;
           imgDataUrl = null;
-          worldWidth = project.world.width;
-          worldHeight = project.world.height;
-          alert('No s’ha pogut carregar la imatge del projecte. Es recuperarà sense imatge.');
+          worldWidth = Number(safe?.world?.width) || 900;
+          worldHeight = Number(safe?.world?.height) || 550;
+          showToast('No s’ha pogut carregar la imatge del projecte.');
         }
       } else {
         img = null;
         imgDataUrl = null;
-        worldWidth = project.world.width;
-        worldHeight = project.world.height;
+        worldWidth = Number(safe?.world?.width) || 900;
+        worldHeight = Number(safe?.world?.height) || 550;
       }
 
       resizeCanvas(worldWidth, worldHeight);
 
-      shapes = project.shapes;
-      currentPoints = project.editing.currentPoints.map(p => createVector(p.x, p.y));
-      currentCurveType = project.ui.currentCurveType;
-      pointColor = project.ui.pointColor;
-      pointSize = project.ui.pointSize;
-      lastPickedColor = project.ui.lastPickedColor;
+      shapes = Array.isArray(safe.shapes)
+        ? safe.shapes.map(s => ({
+            name: typeof s.name === 'string' ? s.name : 'àrea',
+            curveType: normalizeCurveType(s.curveType),
+            fillColor: typeof s.fillColor === 'string' ? s.fillColor : '#00aaff',
+            useFill: !!s.useFill,
+            closeShape: s.closeShape !== false,
+            points: clonePoints(s.points)
+          }))
+        : [];
 
-      editingShapeIndex = project.editing.editingShapeIndex;
-      selectedPointIndex = project.editing.selectedPointIndex;
+      currentPoints = clonePoints(safe?.editing?.currentPoints).map(p => createVector(p.x, p.y));
+      currentCurveType = normalizeCurveType(safe?.ui?.currentCurveType);
+      pointColor = safe?.ui?.pointColor || '#ef4444';
+      pointSize = Number(safe?.ui?.pointSize) || 12;
+      lastPickedColor = safe?.ui?.lastPickedColor || '#00aaff';
 
-      document.getElementById('curveType').value = currentCurveType;
-      document.getElementById('pointColor').value = pointColor;
-      document.getElementById('pointSize').value = pointSize;
-      document.getElementById('fillColor').value = project.ui.fillColor;
-      document.getElementById('useFill').checked = project.ui.useFill;
-      document.getElementById('closeShape').checked = project.ui.closeShape;
-      document.getElementById('shapeName').value = project.ui.shapeName;
-      document.getElementById('showPointLabels').checked = project.ui.showPointLabels;
-      document.getElementById('showSavedShapes').checked = project.ui.showSavedShapes;
-      document.getElementById('pickedColorPreview').style.background = project.ui.fillColor || lastPickedColor;
-
-      viewScale = constrain(project.view.scale, MIN_ZOOM, MAX_ZOOM);
-      viewOffsetX = project.view.offsetX;
-      viewOffsetY = project.view.offsetY;
-      clampViewIfNeeded();
+      editingShapeIndex = Number.isInteger(safe?.editing?.editingShapeIndex) ? safe.editing.editingShapeIndex : null;
+      selectedPointIndex = Number.isInteger(safe?.editing?.selectedPointIndex) ? safe.editing.selectedPointIndex : null;
 
       if (selectedPointIndex !== null && (selectedPointIndex < 0 || selectedPointIndex >= currentPoints.length)) {
         selectedPointIndex = null;
       }
-
       if (editingShapeIndex !== null && (editingShapeIndex < 0 || editingShapeIndex >= shapes.length)) {
         editingShapeIndex = null;
       }
+
+      setCurveType(currentCurveType);
+      document.getElementById('pointColor').value = pointColor;
+      document.getElementById('pointSize').value = pointSize;
+      document.getElementById('pointSizeVal').textContent = pointSize;
+      syncFillColorInputs(safe?.ui?.fillColor || lastPickedColor);
+
+      const useFillVal = safe?.ui?.useFill !== false;
+      const closeShapeVal = safe?.ui?.closeShape !== false;
+      document.getElementById('useFill').checked = useFillVal;
+      document.getElementById('closeShape').checked = closeShapeVal;
+      document.getElementById('modalUseFill').checked = useFillVal;
+      document.getElementById('modalCloseShape').checked = closeShapeVal;
+
+      document.getElementById('shapeName').value = safe?.ui?.shapeName || '';
+      document.getElementById('showPointLabels').checked = safe?.ui?.showPointLabels !== false;
+      document.getElementById('showSavedShapes').checked = safe?.ui?.showSavedShapes !== false;
+
+      viewScale = constrain(Number(safe?.view?.scale) || 1, MIN_ZOOM, MAX_ZOOM);
+      viewOffsetX = Number(safe?.view?.offsetX) || 0;
+      viewOffsetY = Number(safe?.view?.offsetY) || 0;
+      clampViewIfNeeded();
 
       renderShapesList();
       updateExportCode();
       redrawCanvas();
     }
 
-    function slugifyFileName(text) {
-      return (text || 'projecte')
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .replace(/[^a-zA-Z0-9_-]/g, '-')
-        .replace(/-+/g, '-')
-        .replace(/^-|-$/g, '')
-        .toLowerCase() || 'projecte';
-    }
-
-    function downloadProjectJSON() {
-      const project = buildProjectData();
-
-      const nameSource =
-        document.getElementById('shapeName').value.trim() ||
-        (editingShapeIndex !== null && shapes[editingShapeIndex]?.name) ||
-        'projecte-formes';
-
-      const fileName = `${slugifyFileName(nameSource)}.json`;
-      const blob = new Blob([JSON.stringify(project, null, 2)], { type: 'application/json' });
+    function downloadTextFile(content, fileName, mimeType) {
+      const blob = new Blob([content], { type: mimeType });
       const url = URL.createObjectURL(blob);
-
       const a = document.createElement('a');
       a.href = url;
       a.download = fileName;
       document.body.appendChild(a);
       a.click();
       a.remove();
-
       URL.revokeObjectURL(url);
     }
 
-    async function importProjectFromFile(file) {
-      if (!file) return;
+    function getTimestampSlug() {
+      const now = new Date();
+      const pad = (n) => String(n).padStart(2, '0');
+      return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}_${pad(now.getHours())}-${pad(now.getMinutes())}`;
+    }
 
+    function exportProjectToJson() {
       try {
-        const text = await file.text();
-        const data = JSON.parse(text);
-        await applyProjectData(data);
-        alert('Projecte JSON carregat correctament.');
-      } catch (error) {
-        console.error(error);
-        alert('No s’ha pogut importar el projecte JSON. Comprova que el fitxer sigui correcte.');
+        const projectData = buildProjectData();
+        const jsonString = JSON.stringify(projectData, null, 2);
+        const fileName = `projecte-p5-${getTimestampSlug()}.json`;
+        downloadTextFile(jsonString, fileName, 'application/json;charset=utf-8');
+        showToast(`Projecte exportat (${shapes.length} ${shapes.length === 1 ? 'forma' : 'formes'})`);
+      } catch (err) {
+        console.error(err);
+        showToast('Error en exportar el projecte JSON.');
       }
+    }
+
+    function importProjectFromFile(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async (event) => {
+        try {
+          const parsed = JSON.parse(event.target.result);
+          if (!isValidProjectPayload(parsed)) {
+            showToast('El fitxer JSON no correspon a un projecte vàlid.');
+            return;
+          }
+          await applyProjectData(parsed);
+          showToast(`Projecte importat (${shapes.length} ${shapes.length === 1 ? 'forma' : 'formes'})`);
+        } catch (err) {
+          console.error(err);
+          showToast('Error en llegir el fitxer JSON. Comprova el format.');
+        }
+      };
+      reader.onerror = () => {
+        showToast('No s’ha pogut llegir el fitxer seleccionat.');
+      };
+      reader.readAsText(file, 'utf-8');
     }
 
     function saveProjectToBrowser() {
       try {
-        const project = buildProjectData();
-        localStorage.setItem(BROWSER_PROJECT_KEY, JSON.stringify(project));
-        alert('Projecte desat al navegador.');
-      } catch (error) {
-        console.error(error);
-        alert('No s’ha pogut desar al navegador.');
+        const jsonString = JSON.stringify(buildProjectData());
+        localStorage.setItem(BROWSER_PROJECT_KEY, jsonString);
+        showToast('Projecte desat al navegador');
+      } catch (err) {
+        console.error(err);
+        showToast('No hi ha prou espai al navegador (prova a exportar en .json).');
       }
     }
 
     async function loadProjectFromBrowser() {
       try {
         const raw = localStorage.getItem(BROWSER_PROJECT_KEY);
-
         if (!raw) {
-          alert('No hi ha cap projecte desat al navegador.');
+          showToast('No hi ha cap projecte desat al navegador.');
           return;
         }
-
-        const data = JSON.parse(raw);
-        await applyProjectData(data);
-        alert('Projecte carregat del navegador.');
-      } catch (error) {
-        console.error(error);
-        alert('No s’ha pogut carregar el projecte del navegador.');
+        const parsed = JSON.parse(raw);
+        if (!isValidProjectPayload(parsed)) {
+          showToast('Les dades desades al navegador no són vàlides.');
+          return;
+        }
+        await applyProjectData(parsed);
+        showToast(`Projecte carregat (${shapes.length} ${shapes.length === 1 ? 'forma' : 'formes'})`);
+      } catch (err) {
+        console.error(err);
+        showToast('Error en carregar el projecte del navegador.');
       }
     }
 
     // =========================================================
-    // EVENTS DOM
+    // ESDEVENIMENTS DEL DOM
     // =========================================================
+    document.querySelectorAll('.vertex-btn').forEach(btn => {
+      btn.addEventListener('click', () => setCurveType(btn.dataset.curve));
+    });
 
-    document.getElementById('imageUpload').addEventListener('change', function (e) {
+    // Imatge de fons
+    document.getElementById('imageUpload').addEventListener('change', (e) => {
       const file = e.target.files[0];
       if (!file) return;
-
       const reader = new FileReader();
-      reader.onload = function (event) {
-        imgDataUrl = event.target.result;
-
-        loadImage(imgDataUrl, function (loadedImg) {
+      reader.onload = async (event) => {
+        try {
+          imgDataUrl = event.target.result;
+          const loadedImg = await loadImageFromDataUrl(imgDataUrl);
           img = loadedImg;
           worldWidth = img.width;
           worldHeight = img.height;
           resizeCanvas(worldWidth, worldHeight);
           fitViewToCanvas();
-        });
+          showToast('Imatge de fons carregada');
+        } catch (_) {
+          showToast('No s’ha pogut carregar la imatge.');
+        }
       };
       reader.readAsDataURL(file);
+      e.target.value = '';
     });
 
-    document.getElementById('curveType').addEventListener('change', function (e) {
-      currentCurveType = e.target.value;
-      redrawCanvas();
+    // Exportar / Importar JSON i LocalStorage
+    document.getElementById('exportProjectJsonBtn').addEventListener('click', exportProjectToJson);
+
+    document.getElementById('importProjectJsonBtn').addEventListener('click', () => {
+      document.getElementById('importProjectJsonInput').click();
     });
 
-    document.getElementById('pointColor').addEventListener('input', function (e) {
-      pointColor = e.target.value;
-      redrawCanvas();
+    document.getElementById('importProjectJsonInput').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (file) {
+        importProjectFromFile(file);
+      }
+      e.target.value = '';
     });
 
-    document.getElementById('pointSize').addEventListener('input', function (e) {
-      pointSize = parseInt(e.target.value, 10);
-      redrawCanvas();
-    });
+    document.getElementById('saveBrowserProjectBtn').addEventListener('click', saveProjectToBrowser);
+    document.getElementById('loadBrowserProjectBtn').addEventListener('click', loadProjectFromBrowser);
 
-    document.getElementById('undoPoint').addEventListener('click', function () {
+    // Controls de punts
+    document.getElementById('undoPoint').addEventListener('click', () => {
+      if (currentPoints.length === 0) return;
       currentPoints.pop();
-
       if (selectedPointIndex !== null && selectedPointIndex >= currentPoints.length) {
-        selectedPointIndex = currentPoints.length - 1;
+        selectedPointIndex = currentPoints.length > 0 ? currentPoints.length - 1 : null;
       }
-
-      if (currentPoints.length === 0) {
-        selectedPointIndex = null;
-      }
-
       redrawCanvas();
     });
 
-    document.getElementById('deleteSelectedPoint').addEventListener('click', function () {
-      deleteSelectedPoint();
-    });
+    document.getElementById('deleteSelectedPoint').addEventListener('click', deleteSelectedPoint);
 
-    document.getElementById('clearPoints').addEventListener('click', function () {
+    document.getElementById('clearPoints').addEventListener('click', () => {
+      if (currentPoints.length === 0) return;
       currentPoints = [];
       selectedPointIndex = null;
       draggedPointIndex = null;
       hoverPointIndex = null;
-      pointerMode = 'idle';
-      activePointers.clear();
-      primaryPointerId = null;
       redrawCanvas();
+      showToast('Punts netejats');
     });
 
-    document.getElementById('pickColorFromImage').addEventListener('click', function () {
+    // Pipeta i nova forma
+    document.getElementById('pickColorFromImage').addEventListener('click', () => {
       if (!img) {
-        alert('Primer has de pujar una imatge.');
+        showToast('Puja primer una imatge de fons per usar la pipeta.');
         return;
       }
-
       colorPickMode = !colorPickMode;
       updatePipetteUI();
     });
 
-    document.getElementById('newShape').addEventListener('click', function () {
+    document.getElementById('newShape').addEventListener('click', () => {
       beginNewShape();
-      updateExportCode();
+      showToast('Nova forma preparada');
     });
 
-    document.getElementById('openSaveModal').addEventListener('click', function () {
-      openModalWithCurrentData();
+    // Modal de desar forma
+    const shapeModalEl = document.getElementById('shapeModal');
+    shapeModalEl.addEventListener('show.bs.modal', openModalWithCurrentData);
+    shapeModalEl.addEventListener('shown.bs.modal', () => {
+      const nameInput = document.getElementById('shapeName');
+      nameInput.focus();
+      nameInput.select();
     });
 
-    document.getElementById('saveShapeConfirm').addEventListener('click', function () {
-      saveCurrentShape();
-    });
-
-    document.getElementById('refreshExport').addEventListener('click', function () {
-      updateExportCode();
-    });
-
-    document.getElementById('fitViewBtn').addEventListener('click', fitViewToCanvas);
-    document.getElementById('resetViewBtn').addEventListener('click', fitViewToCanvas);
-
-    document.getElementById('zoomInBtn').addEventListener('click', function () {
-      zoomAtCanvasPoint(1.2, width / 2, height / 2);
-    });
-
-    document.getElementById('zoomOutBtn').addEventListener('click', function () {
-      zoomAtCanvasPoint(1 / 1.2, width / 2, height / 2);
-    });
-
-    document.getElementById('exportProjectJsonBtn').addEventListener('click', function () {
-      downloadProjectJSON();
-    });
-
-    document.getElementById('importProjectJsonBtn').addEventListener('click', function () {
-      document.getElementById('importProjectJsonInput').click();
-    });
-
-    document.getElementById('importProjectJsonInput').addEventListener('change', async function (e) {
-      const file = e.target.files[0];
-      await importProjectFromFile(file);
-      e.target.value = '';
-    });
-
-    document.getElementById('saveBrowserProjectBtn').addEventListener('click', function () {
-      saveProjectToBrowser();
-    });
-
-    document.getElementById('loadBrowserProjectBtn').addEventListener('click', async function () {
-      await loadProjectFromBrowser();
-    });
-
-    document.getElementById('copyCode').addEventListener('click', async function () {
-      try {
-        await navigator.clipboard.writeText(document.getElementById('generatedCode').textContent);
-        this.innerHTML = '<i class="fa-solid fa-check"></i> Copiat';
-        setTimeout(() => {
-          this.innerHTML = '<i class="fa-solid fa-copy"></i> Copiar';
-        }, 1500);
-      } catch (error) {
-        alert('No s’ha pogut copiar el codi.');
+    document.getElementById('saveShapeConfirm').addEventListener('click', saveCurrentShape);
+    document.getElementById('shapeName').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        saveCurrentShape();
       }
     });
 
-    document.getElementById('fillColor').addEventListener('input', function (e) {
-      lastPickedColor = e.target.value;
-      document.getElementById('pickedColorPreview').style.background = e.target.value;
+    // Zoom flotant
+    document.getElementById('zoomInBtn').addEventListener('click', () => {
+      zoomAtCanvasPoint(1.25, width / 2, height / 2);
+    });
+    document.getElementById('zoomOutBtn').addEventListener('click', () => {
+      zoomAtCanvasPoint(1 / 1.25, width / 2, height / 2);
+    });
+    document.getElementById('resetViewBtn').addEventListener('click', fitViewToCanvas);
+
+    // Barra de precisió (Nudge i coordenades X/Y)
+    document.querySelectorAll('.nudge-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const dx = Number(btn.dataset.dx) || 0;
+        const dy = Number(btn.dataset.dy) || 0;
+        nudgeSelectedPoint(dx, dy);
+      });
+    });
+
+    function updateSelectedPointFromInputs() {
+      if (selectedPointIndex === null || !currentPoints[selectedPointIndex]) return;
+      const xVal = Number(document.getElementById('coordInputX').value);
+      const yVal = Number(document.getElementById('coordInputY').value);
+      if (!Number.isFinite(xVal) || !Number.isFinite(yVal)) return;
+      const pos = constrainPointToWorld(xVal, yVal);
+      currentPoints[selectedPointIndex].x = pos.x;
+      currentPoints[selectedPointIndex].y = pos.y;
+      redrawCanvas();
+    }
+
+    document.getElementById('coordInputX').addEventListener('input', updateSelectedPointFromInputs);
+    document.getElementById('coordInputY').addEventListener('input', updateSelectedPointFromInputs);
+
+    // Propietats ràpides de color, farciment, tancament i visualització
+    document.getElementById('quickFillColor').addEventListener('input', (e) => {
+      syncFillColorInputs(e.target.value);
       redrawCanvas();
     });
 
-    document.getElementById('useFill').addEventListener('change', redrawCanvas);
-    document.getElementById('closeShape').addEventListener('change', redrawCanvas);
+    document.getElementById('fillColor').addEventListener('input', (e) => {
+      syncFillColorInputs(e.target.value);
+      redrawCanvas();
+    });
+
+    document.getElementById('useFill').addEventListener('change', (e) => {
+      document.getElementById('modalUseFill').checked = e.target.checked;
+      redrawCanvas();
+    });
+
+    document.getElementById('modalUseFill').addEventListener('change', (e) => {
+      document.getElementById('useFill').checked = e.target.checked;
+      redrawCanvas();
+    });
+
+    document.getElementById('closeShape').addEventListener('change', (e) => {
+      document.getElementById('modalCloseShape').checked = e.target.checked;
+      redrawCanvas();
+    });
+
+    document.getElementById('modalCloseShape').addEventListener('change', (e) => {
+      document.getElementById('closeShape').checked = e.target.checked;
+      redrawCanvas();
+    });
+
     document.getElementById('showPointLabels').addEventListener('change', redrawCanvas);
     document.getElementById('showSavedShapes').addEventListener('change', redrawCanvas);
 
-    window.addEventListener('resize', function () {
+    // Aparença dels punts guia
+    document.getElementById('pointColor').addEventListener('input', (e) => {
+      pointColor = e.target.value;
       redrawCanvas();
     });
 
-    // Inicialització
-    renderShapesList();
-    updateCounters();
-    updateExportCode();
-    updatePipetteUI();
-    updateViewUI();
-    document.getElementById('pickedColorPreview').style.background = lastPickedColor;
-  </script>
+    document.getElementById('pointSize').addEventListener('input', (e) => {
+      pointSize = Number(e.target.value) || 12;
+      document.getElementById('pointSizeVal').textContent = pointSize;
+      redrawCanvas();
+    });
 
-  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    // Exportació i còpia de codi p5.js
+    document.getElementById('copyCode').addEventListener('click', async () => {
+      const code = document.getElementById('generatedCode').textContent;
+      try {
+        await navigator.clipboard.writeText(code);
+        showToast('Codi p5.js copiat al porta-retalls');
+      } catch (_) {
+        const textarea = document.createElement('textarea');
+        textarea.value = code;
+        document.body.appendChild(textarea);
+        textarea.select();
+        document.execCommand('copy');
+        textarea.remove();
+        showToast('Codi p5.js copiat al porta-retalls');
+      }
+    });
+
+    document.getElementById('downloadJsBtn').addEventListener('click', () => {
+      const code = document.getElementById('generatedCode').textContent;
+      downloadTextFile(code, `formes-p5-${getTimestampSlug()}.js`, 'text/javascript;charset=utf-8');
+      showToast('Fitxer .js descarregat');
+    });
+  </script>
 </body>
 </html>
 
