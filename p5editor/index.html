@@ -1,0 +1,2944 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Editor Vectorial per a p5.js 2.4</title>
+
+  <!-- Bootstrap 5.3 & Font Awesome 6.5 -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet" />
+
+  <!-- p5.js 2.4.0 -->
+  <script src="https://cdn.jsdelivr.net/npm/p5@2.4.0/lib/p5.min.js"></script>
+
+  <style>
+    :root {
+      --bg-app: #0f172a;
+      --bg-panel: #1e293b;
+      --bg-surface: #273449;
+      --border-subtle: #334155;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --sidebar-width: 350px;
+      --topbar-height: 52px;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-app);
+      color: var(--text-main);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      font-size: 14px;
+    }
+
+    /* Top bar */
+    .topbar {
+      height: var(--topbar-height);
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 12px;
+      gap: 8px;
+      z-index: 20;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 15px;
+      white-space: nowrap;
+    }
+
+    .brand .badge-p5 {
+      background: #ed225d;
+      color: #fff;
+      font-size: 11px;
+      padding: 2px 6px;
+      border-radius: 5px;
+      font-weight: 700;
+    }
+
+    .toolbar-group {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--bg-app);
+      padding: 3px;
+      border-radius: 8px;
+      border: 1px solid var(--border-subtle);
+    }
+
+    .tool-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      padding: 5px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .tool-btn:hover {
+      background: var(--bg-surface);
+      color: var(--text-main);
+    }
+
+    .tool-btn.active {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .tool-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    /* Custom dropdown menu (sense dependre de Bootstrap JS) */
+    .dropdown-wrap {
+      position: relative;
+    }
+
+    .dropdown-menu-custom {
+      position: absolute;
+      top: calc(100% + 6px);
+      right: 0;
+      min-width: 210px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 5px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+      display: none;
+      flex-direction: column;
+      gap: 2px;
+      z-index: 50;
+    }
+
+    .dropdown-menu-custom.open {
+      display: flex;
+    }
+
+    .dropdown-item-custom {
+      border: none;
+      background: transparent;
+      color: var(--text-main);
+      padding: 7px 10px;
+      border-radius: 6px;
+      font-size: 13px;
+      text-align: left;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      cursor: pointer;
+      width: 100%;
+    }
+
+    .dropdown-item-custom i {
+      width: 16px;
+      text-align: center;
+      color: var(--text-muted);
+    }
+
+    .dropdown-item-custom:hover {
+      background: var(--bg-surface);
+    }
+
+    .dropdown-item-custom:hover i {
+      color: var(--accent);
+    }
+
+    .dropdown-divider-custom {
+      height: 1px;
+      background: var(--border-subtle);
+      margin: 4px 2px;
+    }
+
+    /* Main workspace */
+    .workspace {
+      display: flex;
+      height: calc(100% - var(--topbar-height));
+      width: 100%;
+    }
+
+    .canvas-stage {
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+      background-color: #0b1120;
+      background-image:
+        radial-gradient(circle at 1px 1px, #1e293b 1px, transparent 0);
+      background-size: 20px 20px;
+    }
+
+    #p5-container {
+      width: 100%;
+      height: 100%;
+    }
+
+    #p5-container canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    /* Floating HUD overlays */
+    .hud-pill {
+      position: absolute;
+      background: rgba(15, 23, 42, 0.9);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-main);
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+      user-select: none;
+      z-index: 10;
+    }
+
+    #coordsHud {
+      top: 12px;
+      left: 12px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    #modeHintHud {
+      top: 12px;
+      right: 12px;
+      color: #cbd5e1;
+      max-width: 340px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    #toastHud {
+      bottom: 14px;
+      left: 14px;
+      background: rgba(15, 23, 42, 0.95);
+      border-color: var(--accent);
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(8px);
+      transition: opacity 0.2s, transform 0.2s;
+    }
+
+    #toastHud.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    #toastHud.error {
+      border-color: #ef4444;
+    }
+
+    #zoomHud {
+      bottom: 14px;
+      right: 14px;
+      padding: 3px 6px;
+      gap: 4px;
+    }
+
+    #zoomHud button {
+      border: none;
+      background: transparent;
+      color: var(--text-main);
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      cursor: pointer;
+    }
+
+    #zoomHud button:hover {
+      background: var(--bg-surface);
+    }
+
+    /* Precision Nudge Bar (Touch & Desktop) */
+    #nudgeBar {
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 5px 10px;
+      gap: 6px;
+      display: none;
+    }
+
+    #nudgeBar.visible {
+      display: flex;
+    }
+
+    .nudge-btn {
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-surface);
+      color: var(--text-main);
+      width: 30px;
+      height: 30px;
+      border-radius: 7px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .nudge-btn:hover {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .nudge-btn.danger:hover {
+      background: #ef4444;
+      border-color: #ef4444;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      width: var(--sidebar-width);
+      background: var(--bg-panel);
+      border-left: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .sidebar-tabs {
+      display: flex;
+      border-bottom: 1px solid var(--border-subtle);
+      background: #172033;
+    }
+
+    .sidebar-tab {
+      flex: 1;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      padding: 10px 6px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      transition: color 0.15s, border-color 0.15s;
+    }
+
+    .sidebar-tab:hover {
+      color: var(--text-main);
+    }
+
+    .sidebar-tab.active {
+      color: #fff;
+      border-bottom-color: var(--accent);
+      background: var(--bg-panel);
+    }
+
+    .tab-pane-custom {
+      display: none;
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px;
+    }
+
+    .tab-pane-custom.active {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .panel-section {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 11px;
+    }
+
+    .section-title {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      font-weight: 700;
+      margin-bottom: 9px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    /* Segmented primitive selector */
+    .type-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 5px;
+    }
+
+    .type-grid.three-col {
+      grid-template-columns: repeat(3, 1fr);
+    }
+
+    .type-pill {
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-panel);
+      color: var(--text-muted);
+      border-radius: 7px;
+      padding: 7px 4px;
+      font-size: 11px;
+      font-weight: 600;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .type-pill i {
+      font-size: 14px;
+    }
+
+    .type-pill:hover {
+      color: #fff;
+      border-color: #64748b;
+    }
+
+    .type-pill.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    /* Dark form overrides */
+    .form-control-dark,
+    .form-select-dark {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-main);
+      border-radius: 6px;
+      padding: 5px 8px;
+      font-size: 13px;
+      width: 100%;
+    }
+
+    .form-control-dark:focus,
+    .form-select-dark:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    input[type="color"].color-swatch {
+      width: 34px;
+      height: 30px;
+      padding: 2px;
+      border: 1px solid var(--border-subtle);
+      border-radius: 6px;
+      background: var(--bg-panel);
+      cursor: pointer;
+    }
+
+    /* Shapes list */
+    .shape-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-panel);
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .shape-item:hover {
+      border-color: #64748b;
+    }
+
+    .shape-item.active {
+      border-color: var(--accent);
+      background: rgba(59, 130, 246, 0.16);
+    }
+
+    .shape-color-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 4px;
+      border: 2px solid #fff;
+      flex-shrink: 0;
+    }
+
+    .shape-meta {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .shape-name {
+      font-weight: 600;
+      font-size: 13px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .shape-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .icon-action {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      padding: 4px 5px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    .icon-action:hover {
+      color: #fff;
+      background: var(--bg-surface);
+    }
+
+    .icon-action.delete:hover {
+      color: #f87171;
+    }
+
+    /* Code Output */
+    #codeOutput {
+      width: 100%;
+      flex: 1;
+      min-height: 220px;
+      background: #0b1120;
+      color: #e2e8f0;
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12px;
+      line-height: 1.5;
+      resize: none;
+      white-space: pre;
+      overflow: auto;
+    }
+
+    .export-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+    }
+
+    /* Responsive adjustments */
+    @media (max-width: 900px) {
+      .workspace {
+        flex-direction: column;
+      }
+      .canvas-stage {
+        height: 55%;
+      }
+      .sidebar {
+        width: 100%;
+        height: 45%;
+        border-left: none;
+        border-top: 1px solid var(--border-subtle);
+      }
+      #modeHintHud {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Input ocult per importar projectes JSON -->
+  <input type="file" id="inpImportJson" accept=".json,application/json" hidden />
+
+  <!-- TOP BAR -->
+  <header class="topbar">
+    <div class="brand">
+      <i class="fa-solid fa-vector-square text-primary"></i>
+      <span>Vector Editor</span>
+      <span class="badge-p5">p5.js 2.4</span>
+    </div>
+
+    <!-- Main Tools -->
+    <div class="toolbar-group" role="group" aria-label="Eines principals">
+      <button class="tool-btn active" id="toolDraw" title="Dibuixar / Afegir punts (P)">
+        <i class="fa-solid fa-pen-nib"></i><span class="d-none d-sm-inline">Dibuixar</span>
+      </button>
+      <button class="tool-btn" id="toolSelect" title="Seleccionar i moure punts o figures (V)">
+        <i class="fa-solid fa-arrow-pointer"></i><span class="d-none d-sm-inline">Moure</span>
+      </button>
+      <button class="tool-btn" id="toolPan" title="Desplaçar vista (H o Espai)">
+        <i class="fa-solid fa-hand"></i><span class="d-none d-sm-inline">Vista</span>
+      </button>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="toolbar-group">
+      <button class="tool-btn" id="btnUndo" title="Desfer (Ctrl+Z)" disabled>
+        <i class="fa-solid fa-rotate-left"></i>
+      </button>
+      <button class="tool-btn" id="btnRedo" title="Refer (Ctrl+Y)" disabled>
+        <i class="fa-solid fa-rotate-right"></i>
+      </button>
+      <button class="tool-btn" id="btnNewShape" title="Nova figura (Enter)">
+        <i class="fa-solid fa-plus"></i><span class="d-none d-md-inline">Nova figura</span>
+      </button>
+      <button class="tool-btn" id="btnQuickCopy" title="Copiar codi p5.js 2.4">
+        <i class="fa-regular fa-copy"></i><span class="d-none d-lg-inline">Copiar codi</span>
+      </button>
+
+      <!-- Menú Fitxer / Exportar -->
+      <div class="dropdown-wrap">
+        <button class="tool-btn" id="btnFileMenu" title="Importar i exportar projecte">
+          <i class="fa-solid fa-folder-open"></i><span class="d-none d-md-inline">Fitxer</span>
+          <i class="fa-solid fa-caret-down" style="font-size:10px;"></i>
+        </button>
+        <div class="dropdown-menu-custom" id="fileDropdownMenu">
+          <button class="dropdown-item-custom" id="menuImportJson">
+            <i class="fa-solid fa-file-import"></i><span>Importar projecte (.json)</span>
+          </button>
+          <button class="dropdown-item-custom" id="menuExportJson">
+            <i class="fa-solid fa-file-export"></i><span>Exportar projecte (.json)</span>
+          </button>
+          <div class="dropdown-divider-custom"></div>
+          <button class="dropdown-item-custom" id="menuExportSvg">
+            <i class="fa-solid fa-bezier-curve"></i><span>Exportar SVG (.svg)</span>
+          </button>
+          <button class="dropdown-item-custom" id="menuExportPng">
+            <i class="fa-regular fa-image"></i><span>Exportar PNG (.png)</span>
+          </button>
+          <button class="dropdown-item-custom" id="menuExportJs">
+            <i class="fa-brands fa-js"></i><span>Exportar sketch (.js)</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- WORKSPACE -->
+  <main class="workspace">
+    <!-- CANVAS STAGE -->
+    <section class="canvas-stage" id="canvasStage">
+      <div id="p5-container"></div>
+
+      <!-- Coordinates HUD -->
+      <div class="hud-pill" id="coordsHud">
+        <span><strong class="text-secondary">X:</strong> <span id="hudX">0</span></span>
+        <span><strong class="text-secondary">Y:</strong> <span id="hudY">0</span></span>
+        <span class="text-secondary">|</span>
+        <span id="hudCanvasSize">800×600</span>
+      </div>
+
+      <!-- Mode Hint HUD -->
+      <div class="hud-pill" id="modeHintHud">
+        <i class="fa-solid fa-circle-info text-primary"></i>
+        <span id="modeHintText">Fes clic al llenç per afegir vèrtexs</span>
+      </div>
+
+      <!-- Toast HUD -->
+      <div class="hud-pill" id="toastHud">
+        <i class="fa-solid fa-circle-check text-primary" id="toastIcon"></i>
+        <span id="toastText"></span>
+      </div>
+
+      <!-- Touch & Precision Nudge Bar -->
+      <div class="hud-pill" id="nudgeBar" aria-label="Ajust fi del punt seleccionat">
+        <span id="nudgeLabel" class="fw-semibold text-info" style="font-variant-numeric: tabular-nums;">P1</span>
+        <button class="nudge-btn" id="nudgeLeft" title="Esquerra"><i class="fa-solid fa-arrow-left"></i></button>
+        <button class="nudge-btn" id="nudgeUp" title="Amunt"><i class="fa-solid fa-arrow-up"></i></button>
+        <button class="nudge-btn" id="nudgeDown" title="Avall"><i class="fa-solid fa-arrow-down"></i></button>
+        <button class="nudge-btn" id="nudgeRight" title="Dreta"><i class="fa-solid fa-arrow-right"></i></button>
+        <button class="nudge-btn" id="nudgeStepBtn" title="Canviar pas (1px / 5px / 10px)" style="width:auto; padding:0 8px; font-size:11px; font-weight:700;">1px</button>
+        <button class="nudge-btn danger" id="nudgeDelete" title="Eliminar punt"><i class="fa-solid fa-trash"></i></button>
+      </div>
+
+      <!-- Zoom HUD -->
+      <div class="hud-pill" id="zoomHud">
+        <button id="btnZoomOut" title="Allunyar"><i class="fa-solid fa-minus"></i></button>
+        <span id="zoomLabel" style="min-width: 44px; text-align:center; font-variant-numeric: tabular-nums;">100%</span>
+        <button id="btnZoomIn" title="Apropar"><i class="fa-solid fa-plus"></i></button>
+        <button id="btnZoomFit" title="Centrar llenç"><i class="fa-solid fa-expand"></i></button>
+      </div>
+    </section>
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+      <div class="sidebar-tabs" role="tablist">
+        <button class="sidebar-tab active" data-tab="tab-props">
+          <i class="fa-solid fa-sliders me-1"></i>Editor
+        </button>
+        <button class="sidebar-tab" data-tab="tab-shapes">
+          <i class="fa-solid fa-layer-group me-1"></i>Figures (<span id="shapeCountBadge">1</span>)
+        </button>
+        <button class="sidebar-tab" data-tab="tab-code">
+          <i class="fa-solid fa-code me-1"></i>Exportar
+        </button>
+      </div>
+
+      <!-- TAB 1: PROPERTIES & SHAPE TYPE -->
+      <div class="tab-pane-custom active" id="tab-props">
+
+        <!-- Shape Type Selector -->
+        <div class="panel-section">
+          <div class="section-title">
+            <span>Vèrtexs (beginShape)</span>
+            <span class="badge bg-secondary" id="activePointCountBadge">0 pts</span>
+          </div>
+          <div class="type-grid three-col mb-2" id="vertexTypeGroup">
+            <button class="type-pill active" data-shape-type="vertex" title="Polígon / Línia poligonal">
+              <i class="fa-solid fa-draw-polygon"></i><span>vertex</span>
+            </button>
+            <button class="type-pill" data-shape-type="splineVertex" title="Corba suau Catmull-Rom (p5.js 2.x)">
+              <i class="fa-solid fa-wave-square"></i><span>spline</span>
+            </button>
+            <button class="type-pill" data-shape-type="bezierVertex" title="Corba Bézier cúbica (p5.js 2.x)">
+              <i class="fa-solid fa-bezier-curve"></i><span>bezier</span>
+            </button>
+          </div>
+
+          <div class="section-title mt-3">
+            <span>Primitives geomètriques</span>
+          </div>
+          <div class="type-grid" id="primitiveTypeGroup">
+            <button class="type-pill" data-shape-type="rect" title="Rectangle (2 punts)">
+              <i class="fa-regular fa-square"></i><span>rect</span>
+            </button>
+            <button class="type-pill" data-shape-type="circle" title="Cercle (centre + radi)">
+              <i class="fa-regular fa-circle"></i><span>circle</span>
+            </button>
+            <button class="type-pill" data-shape-type="ellipse" title="El·lipse (2 punts)">
+              <i class="fa-solid fa-egg"></i><span>ellipse</span>
+            </button>
+            <button class="type-pill" data-shape-type="triangle" title="Triangle (3 punts)">
+              <i class="fa-solid fa-play fa-rotate-270"></i><span>triangle</span>
+            </button>
+            <button class="type-pill" data-shape-type="line" title="Línia recta (2 punts)">
+              <i class="fa-solid fa-slash"></i><span>line</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Active Shape Style -->
+        <div class="panel-section">
+          <div class="section-title">
+            <span>Estil de la figura activa</span>
+          </div>
+
+          <div class="mb-2">
+            <label class="form-label small text-secondary mb-1">Nom de la figura</label>
+            <input type="text" id="inpShapeName" class="form-control-dark" placeholder="Figura 1" />
+          </div>
+
+          <!-- Fill -->
+          <div class="d-flex align-items-center justify-content-between mb-2" id="fillControlRow">
+            <div class="form-check form-switch mb-0">
+              <input class="form-check-input" type="checkbox" id="chkFill" checked />
+              <label class="form-check-label small" for="chkFill">Farciment (fill)</label>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+              <input type="color" id="inpFillColor" class="color-swatch" value="#3b82f6" />
+              <input type="range" id="inpFillAlpha" min="0" max="255" value="180" style="width:72px;" title="Opacitat del farciment (0-255)" />
+            </div>
+          </div>
+
+          <!-- Stroke -->
+          <div class="d-flex align-items-center justify-content-between mb-2">
+            <div class="form-check form-switch mb-0">
+              <input class="form-check-input" type="checkbox" id="chkStroke" checked />
+              <label class="form-check-label small" for="chkStroke">Contorn (stroke)</label>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+              <input type="color" id="inpStrokeColor" class="color-swatch" value="#0f172a" />
+              <input type="number" id="inpStrokeWeight" class="form-control-dark" value="2" min="0.5" max="40" step="0.5" style="width:62px;" title="Gruix del contorn" />
+            </div>
+          </div>
+
+          <!-- Close Shape (only for vertex-based shapes) -->
+          <div class="form-check form-switch mt-2" id="closeShapeRow">
+            <input class="form-check-input" type="checkbox" id="chkCloseShape" checked />
+            <label class="form-check-label small" for="chkCloseShape">Tancar figura (<code>endShape(CLOSE)</code>)</label>
+          </div>
+
+          <!-- Rect Border Radius (only for rect) -->
+          <div class="mt-2 d-none" id="rectRadiusRow">
+            <div class="d-flex justify-content-between small text-secondary mb-1">
+              <span>Radi de cantonada (<code>rect(..., r)</code>)</span>
+              <span id="rectRadiusVal">0 px</span>
+            </div>
+            <input type="range" id="inpRectRadius" class="form-range" min="0" max="100" value="0" />
+          </div>
+        </div>
+
+        <!-- Selected Point Coordinates -->
+        <div class="panel-section d-none" id="pointInspectorSection">
+          <div class="section-title">
+            <span>Punt seleccionat (<span id="inspectorPointIdx">#1</span>)</span>
+            <button class="icon-action delete" id="btnInspectorDeletePoint" title="Eliminar aquest punt">
+              <i class="fa-solid fa-trash"></i>
+            </button>
+          </div>
+          <div class="row g-2">
+            <div class="col-6">
+              <label class="small text-secondary">X</label>
+              <input type="number" id="inpPointX" class="form-control-dark" step="1" />
+            </div>
+            <div class="col-6">
+              <label class="small text-secondary">Y</label>
+              <input type="number" id="inpPointY" class="form-control-dark" step="1" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Canvas & Reference Image Settings -->
+        <div class="panel-section">
+          <div class="section-title">
+            <span>Llenç i Imatge de Referència</span>
+          </div>
+
+          <div class="row g-2 mb-2">
+            <div class="col-4">
+              <label class="small text-secondary">Amplada</label>
+              <input type="number" id="inpCanvasW" class="form-control-dark" value="800" min="100" max="4000" />
+            </div>
+            <div class="col-4">
+              <label class="small text-secondary">Alçada</label>
+              <input type="number" id="inpCanvasH" class="form-control-dark" value="600" min="100" max="4000" />
+            </div>
+            <div class="col-4">
+              <label class="small text-secondary">Fons</label>
+              <input type="color" id="inpBgColor" class="color-swatch w-100" value="#ffffff" />
+            </div>
+          </div>
+
+          <div class="d-flex align-items-center justify-content-between mb-2">
+            <div class="form-check form-switch mb-0">
+              <input class="form-check-input" type="checkbox" id="chkShowGrid" checked />
+              <label class="form-check-label small" for="chkShowGrid">Graella</label>
+            </div>
+            <div class="form-check form-switch mb-0">
+              <input class="form-check-input" type="checkbox" id="chkSnapGrid" />
+              <label class="form-check-label small" for="chkSnapGrid">Ajustar (10px)</label>
+            </div>
+          </div>
+
+          <div class="d-flex gap-2 mt-2">
+            <label class="btn btn-sm btn-outline-light flex-grow-1 mb-0" style="cursor:pointer;">
+              <i class="fa-regular fa-image me-1"></i>Carregar imatge
+              <input type="file" id="inpBgImage" accept="image/*" hidden />
+            </label>
+            <button class="btn btn-sm btn-outline-danger d-none" id="btnRemoveBgImage" title="Treure imatge">
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+          </div>
+
+          <div class="mt-2 d-none" id="bgImageControls">
+            <div class="d-flex justify-content-between small text-secondary">
+              <span>Opacitat imatge</span>
+              <span id="bgOpacityLabel">50%</span>
+            </div>
+            <input type="range" id="inpBgOpacity" class="form-range" min="10" max="100" value="50" />
+            <button class="btn btn-xs btn-sm btn-outline-info w-100 mt-1" id="btnMatchImageSize">
+              <i class="fa-solid fa-arrows-left-right-to-line me-1"></i>Ajustar llenç a la imatge
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: SHAPES / LAYERS -->
+      <div class="tab-pane-custom" id="tab-shapes">
+        <div class="d-flex gap-2">
+          <button class="btn btn-sm btn-primary flex-grow-1" id="btnSidebarNewShape">
+            <i class="fa-solid fa-plus me-1"></i>Nova figura
+          </button>
+          <button class="btn btn-sm btn-outline-danger" id="btnClearAll" title="Esborrar totes les figures">
+            <i class="fa-solid fa-trash-can"></i>
+          </button>
+        </div>
+
+        <div id="shapesList" class="d-flex flex-column gap-2"></div>
+      </div>
+
+      <!-- TAB 3: CODE GENERATION & EXPORT -->
+      <div class="tab-pane-custom" id="tab-code">
+        <!-- Project & Image Export Panel -->
+        <div class="panel-section">
+          <div class="section-title">
+            <span>Projecte i Imatge</span>
+          </div>
+          <div class="form-check form-switch mb-2">
+            <input class="form-check-input" type="checkbox" id="chkExportTransparent" />
+            <label class="form-check-label small" for="chkExportTransparent">
+              Fons transparent (SVG / PNG)
+            </label>
+          </div>
+          <div class="export-grid">
+            <button class="btn btn-outline-light btn-sm" id="btnImportJsonSide">
+              <i class="fa-solid fa-file-import me-1"></i>Importar JSON
+            </button>
+            <button class="btn btn-outline-light btn-sm" id="btnExportJsonSide">
+              <i class="fa-solid fa-file-export me-1"></i>Exportar JSON
+            </button>
+            <button class="btn btn-outline-info btn-sm" id="btnExportSvgSide">
+              <i class="fa-solid fa-bezier-curve me-1"></i>Exportar SVG
+            </button>
+            <button class="btn btn-outline-success btn-sm" id="btnExportPngSide">
+              <i class="fa-regular fa-image me-1"></i>Exportar PNG
+            </button>
+          </div>
+        </div>
+
+        <!-- p5.js Code Options -->
+        <div class="panel-section">
+          <div class="section-title">
+            <span>Codi p5.js 2.4</span>
+          </div>
+          <div class="form-check form-switch mb-2">
+            <input class="form-check-input" type="checkbox" id="chkIncludeBoilerplate" checked />
+            <label class="form-check-label small fw-semibold" for="chkIncludeBoilerplate">
+              Sketch complet (<code>setup()</code> i <code>draw()</code>)
+            </label>
+          </div>
+          <div class="form-check form-switch mb-2">
+            <input class="form-check-input" type="checkbox" id="chkRoundCoords" checked />
+            <label class="form-check-label small" for="chkRoundCoords">
+              Arrodonir coordenades a enters
+            </label>
+          </div>
+          <div class="form-check form-switch mb-0">
+            <input class="form-check-input" type="checkbox" id="chkIncludeComments" checked />
+            <label class="form-check-label small" for="chkIncludeComments">
+              Incloure comentaris amb els noms
+            </label>
+          </div>
+        </div>
+
+        <textarea id="codeOutput" readonly spellcheck="false"></textarea>
+
+        <div class="d-flex gap-2">
+          <button class="btn btn-primary btn-sm flex-grow-1" id="btnCopyCode">
+            <i class="fa-regular fa-copy me-1"></i>Copiar codi
+          </button>
+          <button class="btn btn-outline-light btn-sm" id="btnDownloadJs" title="Descarregar sketch.js">
+            <i class="fa-solid fa-download me-1"></i>sketch.js
+          </button>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    (() => {
+      // ============================================================
+      // 1. CONSTANTS & STATE
+      // ============================================================
+      const PRIMITIVE_MAX_POINTS = {
+        rect: 2,
+        circle: 2,
+        ellipse: 2,
+        triangle: 3,
+        line: 2
+      };
+
+      const VALID_SHAPE_TYPES = [
+        'vertex', 'splineVertex', 'bezierVertex',
+        'rect', 'circle', 'ellipse', 'triangle', 'line'
+      ];
+
+      const SHAPE_HINTS = {
+        vertex: 'Fes clic per afegir vèrtexs rectes. Enter per iniciar una nova figura.',
+        splineVertex: 'Fes clic per afegir punts de corba suau (mínim 3 punts).',
+        bezierVertex: 'P1 àncora + grups de 3 punts (CP1, CP2, àncora) per cada segment Bézier cúbic.',
+        rect: 'Clic 1: cantonada inicial · Clic 2: cantonada oposada.',
+        circle: 'Clic 1: centre del cercle · Clic 2: punt del radi.',
+        ellipse: 'Clic 1 i Clic 2: caixa delimitadora de l\'el·lipse.',
+        triangle: 'Fes 3 clics per definir els tres vèrtexs del triangle.',
+        line: 'Clic 1: punt inicial · Clic 2: punt final de la línia.'
+      };
+
+      const COLOR_PALETTE = ['#3b82f6', '#10b981', '#f59e0b', '#ec4899', '#8b5cf6', '#06b6d4', '#ef4444'];
+
+      let nextShapeId = 1;
+      let toastTimer = null;
+
+      const state = {
+        doc: {
+          width: 800,
+          height: 600,
+          bgColor: '#ffffff',
+          showGrid: true,
+          snapGrid: false,
+          gridSize: 10
+        },
+        view: {
+          zoom: 1,
+          panX: 40,
+          panY: 40
+        },
+        tool: 'draw', // 'draw' | 'select' | 'pan'
+        nudgeStep: 1,
+        shapes: [],
+        activeShapeId: null,
+        selectedPointIndex: -1,
+        bgImage: null,
+        bgImageOpacity: 0.5,
+        bgImageRawSize: null,
+        codeOptions: {
+          includeBoilerplate: true,
+          roundCoords: true,
+          includeComments: true
+        },
+        exportOptions: {
+          transparentBg: false
+        },
+        // Interaction runtime
+        pointer: {
+          worldX: 0,
+          worldY: 0,
+          inCanvas: false,
+          draggingPoint: false,
+          draggingShape: false,
+          panning: false,
+          spacePressed: false,
+          lastClientX: 0,
+          lastClientY: 0,
+          dragStartWorldX: 0,
+          dragStartWorldY: 0,
+          dragOriginPoints: null,
+          dragMoved: false
+        },
+        history: [],
+        historyIndex: -1
+      };
+
+      // ============================================================
+      // 2. HELPERS
+      // ============================================================
+      function isPrimitive(type) {
+        return Object.prototype.hasOwnProperty.call(PRIMITIVE_MAX_POINTS, type);
+      }
+
+      function isPrimitiveComplete(shape) {
+        if (!shape || !isPrimitive(shape.type)) return false;
+        return shape.points.length >= PRIMITIVE_MAX_POINTS[shape.type];
+      }
+
+      function getActiveShape() {
+        return state.shapes.find(s => s.id === state.activeShapeId) || null;
+      }
+
+      function createShape(type = 'vertex', inheritFrom = null) {
+        const idx = nextShapeId++;
+        const defaultColor = COLOR_PALETTE[(idx - 1) % COLOR_PALETTE.length];
+        return {
+          id: idx,
+          name: `Figura ${idx}`,
+          type,
+          points: [],
+          fillEnabled: type === 'line' ? false : (inheritFrom ? inheritFrom.fillEnabled : true),
+          fillColor: inheritFrom ? inheritFrom.fillColor : defaultColor,
+          fillAlpha: inheritFrom ? inheritFrom.fillAlpha : 180,
+          strokeEnabled: inheritFrom ? inheritFrom.strokeEnabled : true,
+          strokeColor: inheritFrom ? inheritFrom.strokeColor : '#0f172a',
+          strokeWeight: inheritFrom ? inheritFrom.strokeWeight : 2,
+          closed: inheritFrom ? inheritFrom.closed : true,
+          borderRadius: 0,
+          visible: true
+        };
+      }
+
+      function hexToRgb(hex) {
+        const clean = String(hex || '#000000').replace('#', '');
+        const num = parseInt(clean, 16);
+        return {
+          r: (num >> 16) & 255,
+          g: (num >> 8) & 255,
+          b: num & 255
+        };
+      }
+
+      function formatNum(n) {
+        if (state.codeOptions.roundCoords) {
+          return String(Math.round(n));
+        }
+        return String(Number(n.toFixed(2)));
+      }
+
+      function formatSvgNum(n) {
+        return String(Number(n.toFixed(2)));
+      }
+
+      function snapValue(val) {
+        if (!state.doc.snapGrid) return Math.round(val * 10) / 10;
+        const g = state.doc.gridSize;
+        return Math.round(val / g) * g;
+      }
+
+      function screenToWorld(sx, sy) {
+        return {
+          x: (sx - state.view.panX) / state.view.zoom,
+          y: (sy - state.view.panY) / state.view.zoom
+        };
+      }
+
+      function escapeHtml(str) {
+        return String(str).replace(/[&<>"']/g, m => ({
+          '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[m]));
+      }
+
+      function showToast(message, isError = false) {
+        const toast = document.getElementById('toastHud');
+        const icon = document.getElementById('toastIcon');
+        const text = document.getElementById('toastText');
+        text.textContent = message;
+        toast.classList.toggle('error', isError);
+        icon.className = isError
+          ? 'fa-solid fa-triangle-exclamation text-danger'
+          : 'fa-solid fa-circle-check text-primary';
+        toast.classList.add('visible');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.remove('visible'), 2400);
+      }
+
+      function triggerDownload(blob, filename) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+
+      // ============================================================
+      // 3. HISTORY (UNDO / REDO)
+      // ============================================================
+      function saveHistory() {
+        const snapshot = JSON.stringify({
+          shapes: state.shapes,
+          activeShapeId: state.activeShapeId,
+          selectedPointIndex: state.selectedPointIndex
+        });
+        if (state.historyIndex >= 0 && state.history[state.historyIndex] === snapshot) {
+          return;
+        }
+        state.history = state.history.slice(0, state.historyIndex + 1);
+        state.history.push(snapshot);
+        if (state.history.length > 60) {
+          state.history.shift();
+        }
+        state.historyIndex = state.history.length - 1;
+        updateHistoryButtons();
+      }
+
+      function applyHistory(index) {
+        if (index < 0 || index >= state.history.length) return;
+        state.historyIndex = index;
+        const snap = JSON.parse(state.history[index]);
+        state.shapes = snap.shapes;
+        state.activeShapeId = snap.activeShapeId;
+        state.selectedPointIndex = snap.selectedPointIndex;
+        syncAllUI();
+        updateHistoryButtons();
+      }
+
+      function updateHistoryButtons() {
+        document.getElementById('btnUndo').disabled = state.historyIndex <= 0;
+        document.getElementById('btnRedo').disabled = state.historyIndex >= state.history.length - 1;
+      }
+
+      // ============================================================
+      // 4. CODE GENERATOR (p5.js 2.4)
+      // ============================================================
+      function generateColorCall(fnName, hex, alpha = 255) {
+        if (alpha < 255) {
+          const { r, g, b } = hexToRgb(hex);
+          return `${fnName}(${r}, ${g}, ${b}, ${Math.round(alpha)});`;
+        }
+        return `${fnName}('${hex}');`;
+      }
+
+      function generateShapeCode(shape, indent = '') {
+        if (!shape.visible || shape.points.length === 0) return '';
+
+        const lines = [];
+        const f = formatNum;
+        const pts = shape.points;
+
+        if (state.codeOptions.includeComments) {
+          lines.push(`${indent}// ${shape.name} (${shape.type})`);
+        }
+
+        // Fill & Stroke
+        if (shape.type === 'line') {
+          if (shape.strokeEnabled) {
+            lines.push(`${indent}${generateColorCall('stroke', shape.strokeColor)}`);
+            lines.push(`${indent}strokeWeight(${shape.strokeWeight});`);
+          } else {
+            lines.push(`${indent}noStroke();`);
+          }
+        } else {
+          if (shape.fillEnabled) {
+            lines.push(`${indent}${generateColorCall('fill', shape.fillColor, shape.fillAlpha)}`);
+          } else {
+            lines.push(`${indent}noFill();`);
+          }
+
+          if (shape.strokeEnabled) {
+            lines.push(`${indent}${generateColorCall('stroke', shape.strokeColor)}`);
+            lines.push(`${indent}strokeWeight(${shape.strokeWeight});`);
+          } else {
+            lines.push(`${indent}noStroke();`);
+          }
+        }
+
+        // Geometry
+        switch (shape.type) {
+          case 'rect': {
+            if (pts.length < 2) {
+              lines.push(`${indent}// Rectangle incomplet: afegeix un 2n punt`);
+              break;
+            }
+            const x = Math.min(pts[0].x, pts[1].x);
+            const y = Math.min(pts[0].y, pts[1].y);
+            const w = Math.abs(pts[1].x - pts[0].x);
+            const h = Math.abs(pts[1].y - pts[0].y);
+            if (shape.borderRadius > 0) {
+              lines.push(`${indent}rect(${f(x)}, ${f(y)}, ${f(w)}, ${f(h)}, ${f(shape.borderRadius)});`);
+            } else {
+              lines.push(`${indent}rect(${f(x)}, ${f(y)}, ${f(w)}, ${f(h)});`);
+            }
+            break;
+          }
+
+          case 'circle': {
+            if (pts.length < 2) {
+              lines.push(`${indent}// Cercle incomplet: afegeix un 2n punt per definir el radi`);
+              break;
+            }
+            const d = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y) * 2;
+            lines.push(`${indent}circle(${f(pts[0].x)}, ${f(pts[0].y)}, ${f(d)});`);
+            break;
+          }
+
+          case 'ellipse': {
+            if (pts.length < 2) {
+              lines.push(`${indent}// El·lipse incompleta: afegeix un 2n punt`);
+              break;
+            }
+            const cx = (pts[0].x + pts[1].x) / 2;
+            const cy = (pts[0].y + pts[1].y) / 2;
+            const w = Math.abs(pts[1].x - pts[0].x);
+            const h = Math.abs(pts[1].y - pts[0].y);
+            lines.push(`${indent}ellipse(${f(cx)}, ${f(cy)}, ${f(w)}, ${f(h)});`);
+            break;
+          }
+
+          case 'triangle': {
+            if (pts.length < 3) {
+              lines.push(`${indent}// Triangle incomplet: falten ${3 - pts.length} punt(s)`);
+              break;
+            }
+            lines.push(
+              `${indent}triangle(${f(pts[0].x)}, ${f(pts[0].y)}, ${f(pts[1].x)}, ${f(pts[1].y)}, ${f(pts[2].x)}, ${f(pts[2].y)});`
+            );
+            break;
+          }
+
+          case 'line': {
+            if (pts.length < 2) {
+              lines.push(`${indent}// Línia incompleta: afegeix un 2n punt`);
+              break;
+            }
+            lines.push(`${indent}line(${f(pts[0].x)}, ${f(pts[0].y)}, ${f(pts[1].x)}, ${f(pts[1].y)});`);
+            break;
+          }
+
+          case 'splineVertex': {
+            lines.push(`${indent}beginShape();`);
+            pts.forEach(pt => {
+              lines.push(`${indent}  splineVertex(${f(pt.x)}, ${f(pt.y)});`);
+            });
+            lines.push(`${indent}endShape(${shape.closed ? 'CLOSE' : ''});`);
+            break;
+          }
+
+          case 'bezierVertex': {
+            const completeCount = pts.length >= 4
+              ? 1 + Math.floor((pts.length - 1) / 3) * 3
+              : 0;
+            if (completeCount === 0) {
+              lines.push(`${indent}// Bézier cúbic (p5.js 2.4): calen com a mínim 4 punts (1 àncora + 3 punts)`);
+              break;
+            }
+            lines.push(`${indent}beginShape();`);
+            lines.push(`${indent}  bezierOrder(3);`);
+            for (let i = 0; i < completeCount; i++) {
+              lines.push(`${indent}  bezierVertex(${f(pts[i].x)}, ${f(pts[i].y)});`);
+            }
+            lines.push(`${indent}endShape(${shape.closed ? 'CLOSE' : ''});`);
+            const rem = pts.length - completeCount;
+            if (rem > 0) {
+              lines.push(`${indent}// Nota: falten ${3 - rem} punt(s) per completar l'últim segment Bézier`);
+            }
+            break;
+          }
+
+          case 'vertex':
+          default: {
+            lines.push(`${indent}beginShape();`);
+            pts.forEach(pt => {
+              lines.push(`${indent}  vertex(${f(pt.x)}, ${f(pt.y)});`);
+            });
+            lines.push(`${indent}endShape(${shape.closed ? 'CLOSE' : ''});`);
+            break;
+          }
+        }
+
+        return lines.join('\n');
+      }
+
+      function generateFullCode() {
+        const useBoilerplate = state.codeOptions.includeBoilerplate;
+        const indent = useBoilerplate ? '  ' : '';
+
+        const blocks = state.shapes
+          .map(s => generateShapeCode(s, indent))
+          .filter(Boolean);
+
+        if (!useBoilerplate) {
+          return blocks.length > 0
+            ? blocks.join('\n\n')
+            : '// Dibuixa alguna figura al llenç per generar codi p5.js 2.4';
+        }
+
+        const body = blocks.length > 0
+          ? blocks.join('\n\n')
+          : '  // Dibuixa alguna figura al llenç per veure-la aquí';
+
+        return [
+          '// Sketch generat per a p5.js 2.4',
+          'function setup() {',
+          `  createCanvas(${state.doc.width}, ${state.doc.height});`,
+          '}',
+          '',
+          'function draw() {',
+          `  background('${state.doc.bgColor}');`,
+          '',
+          body,
+          '}'
+        ].join('\n');
+      }
+
+      function updateCodeOutput() {
+        document.getElementById('codeOutput').value = generateFullCode();
+      }
+
+      // ============================================================
+      // 4B. IMPORT / EXPORT (JSON, SVG, PNG, JS)
+      // ============================================================
+      function exportProjectJson() {
+        const payload = {
+          format: 'p5-vector-editor',
+          version: 1,
+          exportedAt: new Date().toISOString(),
+          doc: { ...state.doc },
+          codeOptions: { ...state.codeOptions },
+          exportOptions: { ...state.exportOptions },
+          shapes: state.shapes
+        };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+        triggerDownload(blob, 'projecte-p5.json');
+        showToast('Projecte exportat en JSON');
+      }
+
+      function sanitizeImportedShape(raw, fallbackId) {
+        const type = VALID_SHAPE_TYPES.includes(raw && raw.type) ? raw.type : 'vertex';
+        const points = Array.isArray(raw && raw.points)
+          ? raw.points
+              .filter(pt => pt && Number.isFinite(Number(pt.x)) && Number.isFinite(Number(pt.y)))
+              .map(pt => ({ x: Number(pt.x), y: Number(pt.y) }))
+          : [];
+
+        return {
+          id: Number.isInteger(raw && raw.id) && raw.id > 0 ? raw.id : fallbackId,
+          name: typeof (raw && raw.name) === 'string' && raw.name.trim() ? raw.name : `Figura ${fallbackId}`,
+          type,
+          points,
+          fillEnabled: type === 'line' ? false : (typeof raw.fillEnabled === 'boolean' ? raw.fillEnabled : true),
+          fillColor: typeof raw.fillColor === 'string' ? raw.fillColor : COLOR_PALETTE[(fallbackId - 1) % COLOR_PALETTE.length],
+          fillAlpha: Number.isFinite(Number(raw.fillAlpha)) ? Math.max(0, Math.min(255, Number(raw.fillAlpha))) : 180,
+          strokeEnabled: typeof raw.strokeEnabled === 'boolean' ? raw.strokeEnabled : true,
+          strokeColor: typeof raw.strokeColor === 'string' ? raw.strokeColor : '#0f172a',
+          strokeWeight: Number.isFinite(Number(raw.strokeWeight)) ? Math.max(0.5, Number(raw.strokeWeight)) : 2,
+          closed: typeof raw.closed === 'boolean' ? raw.closed : true,
+          borderRadius: Number.isFinite(Number(raw.borderRadius)) ? Math.max(0, Number(raw.borderRadius)) : 0,
+          visible: typeof raw.visible === 'boolean' ? raw.visible : true
+        };
+      }
+
+      function importProjectJson(file) {
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const data = JSON.parse(reader.result);
+            if (!data || !Array.isArray(data.shapes)) {
+              throw new Error('Estructura JSON no vàlida (falta la llista de figures).');
+            }
+
+            // Restaurar document
+            if (data.doc && typeof data.doc === 'object') {
+              if (Number.isFinite(Number(data.doc.width))) {
+                state.doc.width = Math.max(100, Math.min(4000, Math.round(Number(data.doc.width))));
+              }
+              if (Number.isFinite(Number(data.doc.height))) {
+                state.doc.height = Math.max(100, Math.min(4000, Math.round(Number(data.doc.height))));
+              }
+              if (typeof data.doc.bgColor === 'string') state.doc.bgColor = data.doc.bgColor;
+              if (typeof data.doc.showGrid === 'boolean') state.doc.showGrid = data.doc.showGrid;
+              if (typeof data.doc.snapGrid === 'boolean') state.doc.snapGrid = data.doc.snapGrid;
+              if (Number.isFinite(Number(data.doc.gridSize))) state.doc.gridSize = Math.max(2, Number(data.doc.gridSize));
+            }
+
+            // Restaurar opcions de codi i exportació
+            if (data.codeOptions && typeof data.codeOptions === 'object') {
+              if (typeof data.codeOptions.includeBoilerplate === 'boolean') {
+                state.codeOptions.includeBoilerplate = data.codeOptions.includeBoilerplate;
+              }
+              if (typeof data.codeOptions.roundCoords === 'boolean') {
+                state.codeOptions.roundCoords = data.codeOptions.roundCoords;
+              }
+              if (typeof data.codeOptions.includeComments === 'boolean') {
+                state.codeOptions.includeComments = data.codeOptions.includeComments;
+              }
+            }
+
+            if (data.exportOptions && typeof data.exportOptions === 'object') {
+              if (typeof data.exportOptions.transparentBg === 'boolean') {
+                state.exportOptions.transparentBg = data.exportOptions.transparentBg;
+              }
+            }
+
+            // Restaurar figures amb IDs únics
+            const usedIds = new Set();
+            let autoId = 1;
+            const importedShapes = data.shapes.map(raw => {
+              const s = sanitizeImportedShape(raw, autoId);
+              while (usedIds.has(s.id)) s.id = autoId++;
+              usedIds.add(s.id);
+              autoId = Math.max(autoId, s.id + 1);
+              return s;
+            });
+
+            nextShapeId = autoId;
+            if (importedShapes.length === 0) {
+              importedShapes.push(createShape('vertex'));
+            }
+
+            state.shapes = importedShapes;
+            state.activeShapeId = importedShapes[importedShapes.length - 1].id;
+            state.selectedPointIndex = -1;
+
+            syncDocAndOptionInputs();
+            saveHistory();
+            syncAllUI();
+            fitCanvasToView();
+            showToast(`Projecte importat (${importedShapes.length} figura/es)`);
+          } catch (err) {
+            console.error(err);
+            showToast('Error en importar el fitxer JSON', true);
+          }
+        };
+        reader.onerror = () => showToast('No s\'ha pogut llegir el fitxer', true);
+        reader.readAsText(file);
+      }
+
+      function buildSplineSvgPath(pts, closed) {
+        const f = formatSvgNum;
+        const n = pts.length;
+        if (n < 2) return '';
+        if (n === 2) {
+          return `M ${f(pts[0].x)} ${f(pts[0].y)} L ${f(pts[1].x)} ${f(pts[1].y)}`;
+        }
+
+        // Conversió de Catmull-Rom (splineVertex) a corbes Bézier cúbiques
+        const parts = [`M ${f(pts[0].x)} ${f(pts[0].y)}`];
+        const segCount = closed ? n : n - 1;
+
+        for (let i = 0; i < segCount; i++) {
+          const p0 = closed ? pts[(i - 1 + n) % n] : pts[Math.max(0, i - 1)];
+          const p1 = pts[i];
+          const p2 = closed ? pts[(i + 1) % n] : pts[i + 1];
+          const p3 = closed ? pts[(i + 2) % n] : pts[Math.min(n - 1, i + 2)];
+
+          const cp1x = p1.x + (p2.x - p0.x) / 6;
+          const cp1y = p1.y + (p2.y - p0.y) / 6;
+          const cp2x = p2.x - (p3.x - p1.x) / 6;
+          const cp2y = p2.y - (p3.y - p1.y) / 6;
+
+          parts.push(`C ${f(cp1x)} ${f(cp1y)}, ${f(cp2x)} ${f(cp2y)}, ${f(p2.x)} ${f(p2.y)}`);
+        }
+
+        if (closed) parts.push('Z');
+        return parts.join(' ');
+      }
+
+      function buildSvgStyleAttrs(shape) {
+        const attrs = [];
+        if (shape.type === 'line' || !shape.fillEnabled) {
+          attrs.push('fill="none"');
+        } else {
+          attrs.push(`fill="${escapeHtml(shape.fillColor)}"`);
+          if (shape.fillAlpha < 255) {
+            attrs.push(`fill-opacity="${(shape.fillAlpha / 255).toFixed(3)}"`);
+          }
+        }
+
+        if (shape.strokeEnabled) {
+          attrs.push(`stroke="${escapeHtml(shape.strokeColor)}"`);
+          attrs.push(`stroke-width="${formatSvgNum(shape.strokeWeight)}"`);
+          attrs.push('stroke-linecap="round"');
+          attrs.push('stroke-linejoin="round"');
+        } else {
+          attrs.push('stroke="none"');
+        }
+        return attrs.join(' ');
+      }
+
+      function generateSvgContent() {
+        const f = formatSvgNum;
+        const { width, height, bgColor } = state.doc;
+        const lines = [
+          '<?xml version="1.0" encoding="UTF-8"?>',
+          `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">`
+        ];
+
+        if (!state.exportOptions.transparentBg) {
+          lines.push(`  <rect width="100%" height="100%" fill="${escapeHtml(bgColor)}" />`);
+        }
+
+        for (const shape of state.shapes) {
+          if (!shape.visible || shape.points.length === 0) continue;
+          const pts = shape.points;
+          const style = buildSvgStyleAttrs(shape);
+          const nameAttr = `data-name="${escapeHtml(shape.name)}"`;
+
+          switch (shape.type) {
+            case 'rect': {
+              if (pts.length < 2) break;
+              const x = Math.min(pts[0].x, pts[1].x);
+              const y = Math.min(pts[0].y, pts[1].y);
+              const w = Math.abs(pts[1].x - pts[0].x);
+              const h = Math.abs(pts[1].y - pts[0].y);
+              const rAttr = shape.borderRadius > 0
+                ? ` rx="${f(shape.borderRadius)}" ry="${f(shape.borderRadius)}"`
+                : '';
+              lines.push(`  <rect ${nameAttr} x="${f(x)}" y="${f(y)}" width="${f(w)}" height="${f(h)}"${rAttr} ${style} />`);
+              break;
+            }
+
+            case 'circle': {
+              if (pts.length < 2) break;
+              const r = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+              lines.push(`  <circle ${nameAttr} cx="${f(pts[0].x)}" cy="${f(pts[0].y)}" r="${f(r)}" ${style} />`);
+              break;
+            }
+
+            case 'ellipse': {
+              if (pts.length < 2) break;
+              const cx = (pts[0].x + pts[1].x) / 2;
+              const cy = (pts[0].y + pts[1].y) / 2;
+              const rx = Math.abs(pts[1].x - pts[0].x) / 2;
+              const ry = Math.abs(pts[1].y - pts[0].y) / 2;
+              lines.push(`  <ellipse ${nameAttr} cx="${f(cx)}" cy="${f(cy)}" rx="${f(rx)}" ry="${f(ry)}" ${style} />`);
+              break;
+            }
+
+            case 'triangle': {
+              if (pts.length < 3) break;
+              const pStr = pts.slice(0, 3).map(pt => `${f(pt.x)},${f(pt.y)}`).join(' ');
+              lines.push(`  <polygon ${nameAttr} points="${pStr}" ${style} />`);
+              break;
+            }
+
+            case 'line': {
+              if (pts.length < 2) break;
+              lines.push(`  <line ${nameAttr} x1="${f(pts[0].x)}" y1="${f(pts[0].y)}" x2="${f(pts[1].x)}" y2="${f(pts[1].y)}" ${style} />`);
+              break;
+            }
+
+            case 'splineVertex': {
+              if (pts.length < 2) break;
+              const d = buildSplineSvgPath(pts, shape.closed && pts.length >= 3);
+              lines.push(`  <path ${nameAttr} d="${d}" ${style} />`);
+              break;
+            }
+
+            case 'bezierVertex': {
+              const completeCount = pts.length >= 4
+                ? 1 + Math.floor((pts.length - 1) / 3) * 3
+                : 0;
+              if (completeCount < 4) break;
+              const dParts = [`M ${f(pts[0].x)} ${f(pts[0].y)}`];
+              for (let i = 1; i < completeCount; i += 3) {
+                dParts.push(
+                  `C ${f(pts[i].x)} ${f(pts[i].y)}, ${f(pts[i + 1].x)} ${f(pts[i + 1].y)}, ${f(pts[i + 2].x)} ${f(pts[i + 2].y)}`
+                );
+              }
+              if (shape.closed) dParts.push('Z');
+              lines.push(`  <path ${nameAttr} d="${dParts.join(' ')}" ${style} />`);
+              break;
+            }
+
+            case 'vertex':
+            default: {
+              if (pts.length < 2) break;
+              const pStr = pts.map(pt => `${f(pt.x)},${f(pt.y)}`).join(' ');
+              const tag = shape.closed && pts.length >= 3 ? 'polygon' : 'polyline';
+              lines.push(`  <${tag} ${nameAttr} points="${pStr}" ${style} />`);
+              break;
+            }
+          }
+        }
+
+        lines.push('</svg>');
+        return lines.join('\n');
+      }
+
+      function exportSvg() {
+        const svgText = generateSvgContent();
+        const blob = new Blob([svgText], { type: 'image/svg+xml;charset=utf-8' });
+        triggerDownload(blob, 'dibuix-p5.svg');
+        showToast('Imatge exportada en SVG');
+      }
+
+      function exportPng() {
+        if (!p5Instance) return;
+        const pg = p5Instance.createGraphics(state.doc.width, state.doc.height);
+        pg.pixelDensity(1);
+
+        if (state.exportOptions.transparentBg) {
+          pg.clear();
+        } else {
+          pg.background(state.doc.bgColor);
+        }
+
+        for (const shape of state.shapes) {
+          drawShapeGeometry(pg, shape);
+        }
+
+        const canvasEl = pg.elt || pg.canvas;
+        canvasEl.toBlob((blob) => {
+          pg.remove();
+          if (!blob) {
+            showToast('No s\'ha pogut generar el PNG', true);
+            return;
+          }
+          triggerDownload(blob, 'dibuix-p5.png');
+          showToast('Imatge exportada en PNG');
+        }, 'image/png');
+      }
+
+      function exportJs() {
+        const blob = new Blob([generateFullCode()], { type: 'text/javascript;charset=utf-8' });
+        triggerDownload(blob, 'sketch.js');
+        showToast('Codi descarregat com a sketch.js');
+      }
+
+      // ============================================================
+      // 5. HIT TESTING (SELECTION)
+      // ============================================================
+      function findPointAt(wx, wy) {
+        const hitRadius = 11 / state.view.zoom;
+        const active = getActiveShape();
+
+        // Check active shape first
+        if (active && active.visible) {
+          for (let i = active.points.length - 1; i >= 0; i--) {
+            if (Math.hypot(active.points[i].x - wx, active.points[i].y - wy) <= hitRadius) {
+              return { shape: active, pointIndex: i };
+            }
+          }
+        }
+
+        // Then other shapes top-to-bottom
+        for (let sIdx = state.shapes.length - 1; sIdx >= 0; sIdx--) {
+          const s = state.shapes[sIdx];
+          if (!s.visible || (active && s.id === active.id)) continue;
+          for (let i = s.points.length - 1; i >= 0; i--) {
+            if (Math.hypot(s.points[i].x - wx, s.points[i].y - wy) <= hitRadius) {
+              return { shape: s, pointIndex: i };
+            }
+          }
+        }
+        return null;
+      }
+
+      function distToSegment(px, py, x1, y1, x2, y2) {
+        const dx = x2 - x1;
+        const dy = y2 - y1;
+        const lenSq = dx * dx + dy * dy;
+        if (lenSq === 0) return Math.hypot(px - x1, py - y1);
+        let t = ((px - x1) * dx + (py - y1) * dy) / lenSq;
+        t = Math.max(0, Math.min(1, t));
+        return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
+      }
+
+      function pointInPolygon(px, py, pts) {
+        let inside = false;
+        for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+          const xi = pts[i].x, yi = pts[i].y;
+          const xj = pts[j].x, yj = pts[j].y;
+          const intersect = ((yi > py) !== (yj > py)) &&
+            (px < ((xj - xi) * (py - yi)) / (yj - yi + 1e-9) + xi);
+          if (intersect) inside = !inside;
+        }
+        return inside;
+      }
+
+      function hitTestShapeBody(shape, wx, wy) {
+        const pts = shape.points;
+        const tol = 8 / state.view.zoom;
+        if (!shape.visible || pts.length < 2) return false;
+
+        switch (shape.type) {
+          case 'rect': {
+            const x1 = Math.min(pts[0].x, pts[1].x);
+            const y1 = Math.min(pts[0].y, pts[1].y);
+            const x2 = Math.max(pts[0].x, pts[1].x);
+            const y2 = Math.max(pts[0].y, pts[1].y);
+            return wx >= x1 - tol && wx <= x2 + tol && wy >= y1 - tol && wy <= y2 + tol;
+          }
+          case 'circle': {
+            const r = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+            return Math.hypot(wx - pts[0].x, wy - pts[0].y) <= r + tol;
+          }
+          case 'ellipse': {
+            const cx = (pts[0].x + pts[1].x) / 2;
+            const cy = (pts[0].y + pts[1].y) / 2;
+            const rx = Math.max(1, Math.abs(pts[1].x - pts[0].x) / 2) + tol;
+            const ry = Math.max(1, Math.abs(pts[1].y - pts[0].y) / 2) + tol;
+            const norm = ((wx - cx) ** 2) / (rx ** 2) + ((wy - cy) ** 2) / (ry ** 2);
+            return norm <= 1;
+          }
+          case 'line': {
+            return distToSegment(wx, wy, pts[0].x, pts[0].y, pts[1].x, pts[1].y) <= tol;
+          }
+          case 'triangle': {
+            if (pts.length < 3) return false;
+            return pointInPolygon(wx, wy, pts);
+          }
+          default: {
+            if (pts.length >= 3 && pointInPolygon(wx, wy, pts)) return true;
+            for (let i = 0; i < pts.length - 1; i++) {
+              if (distToSegment(wx, wy, pts[i].x, pts[i].y, pts[i + 1].x, pts[i + 1].y) <= tol) {
+                return true;
+              }
+            }
+            return false;
+          }
+        }
+      }
+
+      function findShapeAt(wx, wy) {
+        for (let i = state.shapes.length - 1; i >= 0; i--) {
+          if (hitTestShapeBody(state.shapes[i], wx, wy)) {
+            return state.shapes[i];
+          }
+        }
+        return null;
+      }
+
+      // ============================================================
+      // 6. P5.JS 2.4 INSTANCE & RENDERING
+      // ============================================================
+      let p5Instance = null;
+
+      function applyShapeStyle(p, shape) {
+        if (shape.type === 'line') {
+          p.noFill();
+        } else if (shape.fillEnabled) {
+          const { r, g, b } = hexToRgb(shape.fillColor);
+          p.fill(r, g, b, shape.fillAlpha);
+        } else {
+          p.noFill();
+        }
+
+        if (shape.strokeEnabled) {
+          p.stroke(shape.strokeColor);
+          p.strokeWeight(shape.strokeWeight);
+        } else {
+          p.noStroke();
+        }
+      }
+
+      function drawShapeGeometry(p, shape) {
+        const pts = shape.points;
+        if (!shape.visible || pts.length === 0) return;
+
+        p.push();
+        applyShapeStyle(p, shape);
+
+        switch (shape.type) {
+          case 'rect':
+            if (pts.length >= 2) {
+              const x = Math.min(pts[0].x, pts[1].x);
+              const y = Math.min(pts[0].y, pts[1].y);
+              const w = Math.abs(pts[1].x - pts[0].x);
+              const h = Math.abs(pts[1].y - pts[0].y);
+              if (shape.borderRadius > 0) {
+                p.rect(x, y, w, h, shape.borderRadius);
+              } else {
+                p.rect(x, y, w, h);
+              }
+            }
+            break;
+
+          case 'circle':
+            if (pts.length >= 2) {
+              const d = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y) * 2;
+              p.circle(pts[0].x, pts[0].y, d);
+            }
+            break;
+
+          case 'ellipse':
+            if (pts.length >= 2) {
+              const cx = (pts[0].x + pts[1].x) / 2;
+              const cy = (pts[0].y + pts[1].y) / 2;
+              const w = Math.abs(pts[1].x - pts[0].x);
+              const h = Math.abs(pts[1].y - pts[0].y);
+              p.ellipse(cx, cy, w, h);
+            }
+            break;
+
+          case 'triangle':
+            if (pts.length >= 3) {
+              p.triangle(pts[0].x, pts[0].y, pts[1].x, pts[1].y, pts[2].x, pts[2].y);
+            } else if (pts.length === 2) {
+              p.line(pts[0].x, pts[0].y, pts[1].x, pts[1].y);
+            }
+            break;
+
+          case 'line':
+            if (pts.length >= 2) {
+              p.line(pts[0].x, pts[0].y, pts[1].x, pts[1].y);
+            }
+            break;
+
+          case 'splineVertex':
+            if (pts.length >= 2) {
+              p.beginShape();
+              for (const pt of pts) {
+                p.splineVertex(pt.x, pt.y);
+              }
+              p.endShape(shape.closed && pts.length >= 3 ? p.CLOSE : undefined);
+            }
+            break;
+
+          case 'bezierVertex': {
+            const completeCount = pts.length >= 4
+              ? 1 + Math.floor((pts.length - 1) / 3) * 3
+              : 0;
+            if (completeCount >= 4) {
+              p.beginShape();
+              p.bezierOrder(3);
+              for (let i = 0; i < completeCount; i++) {
+                p.bezierVertex(pts[i].x, pts[i].y);
+              }
+              p.endShape(shape.closed ? p.CLOSE : undefined);
+            }
+            break;
+          }
+
+          case 'vertex':
+          default:
+            if (pts.length >= 2) {
+              p.beginShape();
+              for (const pt of pts) {
+                p.vertex(pt.x, pt.y);
+              }
+              p.endShape(shape.closed && pts.length >= 3 ? p.CLOSE : undefined);
+            }
+            break;
+        }
+        p.pop();
+      }
+
+      function drawLivePreview(p, shape) {
+        if (state.tool !== 'draw' || !state.pointer.inCanvas || !shape || !shape.visible) return;
+        if (shape.points.length === 0 || isPrimitiveComplete(shape)) return;
+
+        const mx = snapValue(state.pointer.worldX);
+        const my = snapValue(state.pointer.worldY);
+        const pts = shape.points;
+        const invZ = 1 / state.view.zoom;
+
+        p.push();
+        p.noFill();
+        p.stroke(59, 130, 246, 210);
+        p.strokeWeight(1.5 * invZ);
+        p.drawingContext.setLineDash([6 * invZ, 4 * invZ]);
+
+        let label = '';
+        switch (shape.type) {
+          case 'rect': {
+            const x = Math.min(pts[0].x, mx);
+            const y = Math.min(pts[0].y, my);
+            const w = Math.abs(mx - pts[0].x);
+            const h = Math.abs(my - pts[0].y);
+            p.rect(x, y, w, h, shape.borderRadius || 0);
+            label = `${Math.round(w)} × ${Math.round(h)}`;
+            break;
+          }
+          case 'circle': {
+            const r = Math.hypot(mx - pts[0].x, my - pts[0].y);
+            p.circle(pts[0].x, pts[0].y, r * 2);
+            p.line(pts[0].x, pts[0].y, mx, my);
+            label = `r=${Math.round(r)} · d=${Math.round(r * 2)}`;
+            break;
+          }
+          case 'ellipse': {
+            const cx = (pts[0].x + mx) / 2;
+            const cy = (pts[0].y + my) / 2;
+            const w = Math.abs(mx - pts[0].x);
+            const h = Math.abs(my - pts[0].y);
+            p.ellipse(cx, cy, w, h);
+            label = `${Math.round(w)} × ${Math.round(h)}`;
+            break;
+          }
+          case 'triangle': {
+            if (pts.length === 1) {
+              p.line(pts[0].x, pts[0].y, mx, my);
+            } else if (pts.length === 2) {
+              p.triangle(pts[0].x, pts[0].y, pts[1].x, pts[1].y, mx, my);
+            }
+            break;
+          }
+          case 'line':
+          case 'vertex':
+          case 'splineVertex':
+          case 'bezierVertex': {
+            const last = pts[pts.length - 1];
+            p.line(last.x, last.y, mx, my);
+            const dist = Math.hypot(mx - last.x, my - last.y);
+            if (shape.type === 'line') label = `L=${Math.round(dist)}`;
+            break;
+          }
+        }
+
+        p.drawingContext.setLineDash([]);
+
+        // Measurement pill near cursor
+        if (label) {
+          p.noStroke();
+          p.fill(15, 23, 42, 220);
+          p.textSize(11 * invZ);
+          const tw = p.textWidth(label) + 10 * invZ;
+          const th = 18 * invZ;
+          p.rect(mx + 10 * invZ, my - th - 6 * invZ, tw, th, 4 * invZ);
+          p.fill(255);
+          p.textAlign(p.LEFT, p.CENTER);
+          p.text(label, mx + 15 * invZ, my - th / 2 - 6 * invZ);
+        }
+
+        p.pop();
+      }
+
+      function drawShapeOverlayHandles(p, shape, isActive) {
+        if (!shape.visible || shape.points.length === 0) return;
+
+        const invZ = 1 / state.view.zoom;
+        const pts = shape.points;
+
+        p.push();
+
+        // Helper guides for active shape
+        if (isActive) {
+          p.strokeWeight(1.2 * invZ);
+          p.drawingContext.setLineDash([4 * invZ, 4 * invZ]);
+
+          if (shape.type === 'bezierVertex') {
+            p.stroke(245, 158, 11, 200);
+            for (let i = 0; i < pts.length - 1; i++) {
+              if (i % 3 === 0 || i % 3 === 2) {
+                p.line(pts[i].x, pts[i].y, pts[i + 1].x, pts[i + 1].y);
+              }
+            }
+          } else if (shape.type === 'circle' && pts.length === 2) {
+            p.stroke(59, 130, 246, 180);
+            p.line(pts[0].x, pts[0].y, pts[1].x, pts[1].y);
+          } else if (shape.type === 'ellipse' && pts.length === 2) {
+            p.noFill();
+            p.stroke(59, 130, 246, 140);
+            p.rect(
+              Math.min(pts[0].x, pts[1].x),
+              Math.min(pts[0].y, pts[1].y),
+              Math.abs(pts[1].x - pts[0].x),
+              Math.abs(pts[1].y - pts[0].y)
+            );
+          }
+          p.drawingContext.setLineDash([]);
+        }
+
+        // Draw vertex/control dots
+        for (let i = 0; i < pts.length; i++) {
+          const pt = pts[i];
+          const isSelected = isActive && i === state.selectedPointIndex;
+          const isBezierControl = shape.type === 'bezierVertex' && i % 3 !== 0;
+
+          const radius = (isSelected ? 7 : (isActive ? 5.5 : 3.5)) * invZ;
+
+          p.strokeWeight(1.8 * invZ);
+          if (isSelected) {
+            p.fill(239, 68, 68);
+            p.stroke(255);
+          } else if (isActive) {
+            p.fill(isBezierControl ? '#f59e0b' : '#3b82f6');
+            p.stroke(255);
+          } else {
+            p.fill(148, 163, 184, 180);
+            p.stroke(15, 23, 42, 180);
+          }
+
+          if (isBezierControl) {
+            p.rectMode(p.CENTER);
+            p.rect(pt.x, pt.y, radius * 1.7, radius * 1.7);
+            p.rectMode(p.CORNER);
+          } else {
+            p.circle(pt.x, pt.y, radius * 2);
+          }
+
+          // Point index label on active shape
+          if (isActive) {
+            p.noStroke();
+            p.fill(15, 23, 42, 200);
+            p.textSize(10 * invZ);
+            p.textAlign(p.LEFT, p.BOTTOM);
+            p.text(`${i + 1}`, pt.x + 7 * invZ, pt.y - 4 * invZ);
+          }
+        }
+
+        p.pop();
+      }
+
+      function initP5() {
+        const container = document.getElementById('p5-container');
+
+        p5Instance = new p5((p) => {
+          p.setup = () => {
+            const cnv = p.createCanvas(container.clientWidth, container.clientHeight);
+            cnv.parent(container);
+            fitCanvasToView();
+            attachPointerEvents(cnv.elt);
+          };
+
+          p.windowResized = () => {
+            p.resizeCanvas(container.clientWidth, container.clientHeight);
+          };
+
+          p.draw = () => {
+            p.clear();
+
+            p.push();
+            p.translate(state.view.panX, state.view.panY);
+            p.scale(state.view.zoom);
+
+            // Artboard shadow
+            p.noStroke();
+            p.fill(0, 0, 0, 90);
+            p.rect(6 / state.view.zoom, 8 / state.view.zoom, state.doc.width, state.doc.height);
+
+            // Artboard background
+            p.fill(state.doc.bgColor);
+            p.stroke('#475569');
+            p.strokeWeight(1 / state.view.zoom);
+            p.rect(0, 0, state.doc.width, state.doc.height);
+
+            // Reference image
+            if (state.bgImage) {
+              p.push();
+              p.tint(255, Math.round(state.bgImageOpacity * 255));
+              p.image(state.bgImage, 0, 0, state.doc.width, state.doc.height);
+              p.pop();
+            }
+
+            // Grid
+            if (state.doc.showGrid) {
+              p.push();
+              const step = state.doc.gridSize * 2; // visual grid every 20px
+              p.stroke(148, 163, 184, 55);
+              p.strokeWeight(1 / state.view.zoom);
+              for (let x = step; x < state.doc.width; x += step) {
+                p.line(x, 0, x, state.doc.height);
+              }
+              for (let y = step; y < state.doc.height; y += step) {
+                p.line(0, y, state.doc.width, y);
+              }
+              p.pop();
+            }
+
+            // Render all shapes in order
+            for (const shape of state.shapes) {
+              drawShapeGeometry(p, shape);
+            }
+
+            // Live drawing preview
+            const active = getActiveShape();
+            drawLivePreview(p, active);
+
+            // Control points & handles
+            for (const shape of state.shapes) {
+              drawShapeOverlayHandles(p, shape, active && shape.id === active.id);
+            }
+
+            p.pop();
+          };
+        });
+      }
+
+      // ============================================================
+      // 7. POINTER & ZOOM/PAN INTERACTION
+      // ============================================================
+      function fitCanvasToView() {
+        const container = document.getElementById('p5-container');
+        const cw = container.clientWidth || 800;
+        const ch = container.clientHeight || 600;
+        const padding = 48;
+        const scaleX = (cw - padding * 2) / state.doc.width;
+        const scaleY = (ch - padding * 2) / state.doc.height;
+        state.view.zoom = Math.max(0.15, Math.min(1.5, Math.min(scaleX, scaleY)));
+        state.view.panX = (cw - state.doc.width * state.view.zoom) / 2;
+        state.view.panY = (ch - state.doc.height * state.view.zoom) / 2;
+        updateZoomLabel();
+      }
+
+      function zoomAt(factor, clientX, clientY) {
+        const container = document.getElementById('p5-container');
+        const rect = container.getBoundingClientRect();
+        const sx = clientX !== undefined ? clientX - rect.left : rect.width / 2;
+        const sy = clientY !== undefined ? clientY - rect.top : rect.height / 2;
+
+        const before = screenToWorld(sx, sy);
+        state.view.zoom = Math.max(0.15, Math.min(8, state.view.zoom * factor));
+        state.view.panX = sx - before.x * state.view.zoom;
+        state.view.panY = sy - before.y * state.view.zoom;
+        updateZoomLabel();
+      }
+
+      function updateZoomLabel() {
+        document.getElementById('zoomLabel').textContent = `${Math.round(state.view.zoom * 100)}%`;
+      }
+
+      function attachPointerEvents(canvasEl) {
+        canvasEl.addEventListener('contextmenu', e => e.preventDefault());
+
+        canvasEl.addEventListener('wheel', (e) => {
+          e.preventDefault();
+          const factor = e.deltaY < 0 ? 1.12 : 1 / 1.12;
+          zoomAt(factor, e.clientX, e.clientY);
+        }, { passive: false });
+
+        canvasEl.addEventListener('pointerdown', (e) => {
+          canvasEl.setPointerCapture(e.pointerId);
+          const rect = canvasEl.getBoundingClientRect();
+          const sx = e.clientX - rect.left;
+          const sy = e.clientY - rect.top;
+          const w = screenToWorld(sx, sy);
+          const wx = snapValue(w.x);
+          const wy = snapValue(w.y);
+
+          state.pointer.worldX = w.x;
+          state.pointer.worldY = w.y;
+          state.pointer.lastClientX = e.clientX;
+          state.pointer.lastClientY = e.clientY;
+          state.pointer.dragMoved = false;
+
+          // Pan with middle mouse, Space+drag, or Pan tool
+          if (e.button === 1 || state.tool === 'pan' || state.pointer.spacePressed) {
+            state.pointer.panning = true;
+            canvasEl.style.cursor = 'grabbing';
+            return;
+          }
+
+          // Right click: delete point under cursor
+          if (e.button === 2) {
+            const hit = findPointAt(w.x, w.y);
+            if (hit) {
+              state.activeShapeId = hit.shape.id;
+              hit.shape.points.splice(hit.pointIndex, 1);
+              state.selectedPointIndex = Math.min(hit.pointIndex, hit.shape.points.length - 1);
+              saveHistory();
+              syncAllUI();
+            }
+            return;
+          }
+
+          // Left click (or touch)
+          if (state.tool === 'select') {
+            const hitPt = findPointAt(w.x, w.y);
+            if (hitPt) {
+              state.activeShapeId = hitPt.shape.id;
+              state.selectedPointIndex = hitPt.pointIndex;
+              state.pointer.draggingPoint = true;
+              syncAllUI();
+              return;
+            }
+
+            const hitShape = findShapeAt(w.x, w.y);
+            if (hitShape) {
+              state.activeShapeId = hitShape.id;
+              state.selectedPointIndex = -1;
+              state.pointer.draggingShape = true;
+              state.pointer.dragStartWorldX = w.x;
+              state.pointer.dragStartWorldY = w.y;
+              state.pointer.dragOriginPoints = hitShape.points.map(pt => ({ ...pt }));
+              syncAllUI();
+              return;
+            }
+
+            state.selectedPointIndex = -1;
+            syncAllUI();
+            return;
+          }
+
+          // DRAW tool
+          const hitActivePt = findPointAt(w.x, w.y);
+          if (hitActivePt && hitActivePt.shape.id === state.activeShapeId) {
+            state.selectedPointIndex = hitActivePt.pointIndex;
+            state.pointer.draggingPoint = true;
+            syncAllUI();
+            return;
+          }
+
+          let active = getActiveShape();
+          if (!active || isPrimitiveComplete(active)) {
+            const typeToUse = active ? active.type : 'vertex';
+            active = createShape(typeToUse, active);
+            state.shapes.push(active);
+            state.activeShapeId = active.id;
+          }
+
+          active.points.push({ x: wx, y: wy });
+          state.selectedPointIndex = active.points.length - 1;
+          saveHistory();
+          syncAllUI();
+        });
+
+        canvasEl.addEventListener('pointermove', (e) => {
+          const rect = canvasEl.getBoundingClientRect();
+          const sx = e.clientX - rect.left;
+          const sy = e.clientY - rect.top;
+          const w = screenToWorld(sx, sy);
+
+          state.pointer.inCanvas = true;
+          state.pointer.worldX = w.x;
+          state.pointer.worldY = w.y;
+
+          document.getElementById('hudX').textContent = Math.round(w.x);
+          document.getElementById('hudY').textContent = Math.round(w.y);
+
+          if (state.pointer.panning) {
+            state.view.panX += e.clientX - state.pointer.lastClientX;
+            state.view.panY += e.clientY - state.pointer.lastClientY;
+            state.pointer.lastClientX = e.clientX;
+            state.pointer.lastClientY = e.clientY;
+            return;
+          }
+
+          if (state.pointer.draggingPoint) {
+            const active = getActiveShape();
+            if (active && active.points[state.selectedPointIndex]) {
+              active.points[state.selectedPointIndex].x = snapValue(w.x);
+              active.points[state.selectedPointIndex].y = snapValue(w.y);
+              state.pointer.dragMoved = true;
+              updatePointInspectorAndNudge();
+              updateCodeOutput();
+            }
+            return;
+          }
+
+          if (state.pointer.draggingShape) {
+            const active = getActiveShape();
+            if (active && state.pointer.dragOriginPoints) {
+              const dx = w.x - state.pointer.dragStartWorldX;
+              const dy = w.y - state.pointer.dragStartWorldY;
+              active.points = state.pointer.dragOriginPoints.map(pt => ({
+                x: snapValue(pt.x + dx),
+                y: snapValue(pt.y + dy)
+              }));
+              state.pointer.dragMoved = true;
+              updateCodeOutput();
+            }
+            return;
+          }
+
+          updateCursor(canvasEl, w.x, w.y);
+        });
+
+        const endPointer = () => {
+          if (state.pointer.draggingPoint || state.pointer.draggingShape) {
+            if (state.pointer.dragMoved) {
+              saveHistory();
+              syncAllUI();
+            }
+          }
+          state.pointer.panning = false;
+          state.pointer.draggingPoint = false;
+          state.pointer.draggingShape = false;
+          state.pointer.dragOriginPoints = null;
+          updateCursor(canvasEl, state.pointer.worldX, state.pointer.worldY);
+        };
+
+        canvasEl.addEventListener('pointerup', endPointer);
+        canvasEl.addEventListener('pointercancel', endPointer);
+        canvasEl.addEventListener('pointerleave', () => {
+          state.pointer.inCanvas = false;
+        });
+      }
+
+      function updateCursor(el, wx, wy) {
+        if (state.tool === 'pan' || state.pointer.spacePressed) {
+          el.style.cursor = state.pointer.panning ? 'grabbing' : 'grab';
+          return;
+        }
+        if (findPointAt(wx, wy)) {
+          el.style.cursor = 'move';
+          return;
+        }
+        if (state.tool === 'select') {
+          el.style.cursor = findShapeAt(wx, wy) ? 'grab' : 'default';
+          return;
+        }
+        el.style.cursor = 'crosshair';
+      }
+
+      // ============================================================
+      // 8. UI SYNC & CONTROLS
+      // ============================================================
+      function setTool(toolName) {
+        state.tool = toolName;
+        document.getElementById('toolDraw').classList.toggle('active', toolName === 'draw');
+        document.getElementById('toolSelect').classList.toggle('active', toolName === 'select');
+        document.getElementById('toolPan').classList.toggle('active', toolName === 'pan');
+        updateModeHint();
+      }
+
+      function updateModeHint() {
+        const active = getActiveShape();
+        const hintEl = document.getElementById('modeHintText');
+        if (state.tool === 'pan') {
+          hintEl.textContent = 'Arrossega per moure la vista · Roda del ratolí per fer zoom';
+        } else if (state.tool === 'select') {
+          hintEl.textContent = 'Arrossega un punt o una figura per moure-la · Clic dret elimina punts';
+        } else if (active) {
+          hintEl.textContent = SHAPE_HINTS[active.type] || 'Fes clic al llenç per dibuixar';
+        }
+      }
+
+      function updatePointInspectorAndNudge() {
+        const active = getActiveShape();
+        const hasPoint = active && state.selectedPointIndex >= 0 && active.points[state.selectedPointIndex];
+        const nudgeBar = document.getElementById('nudgeBar');
+        const inspector = document.getElementById('pointInspectorSection');
+
+        if (!hasPoint) {
+          nudgeBar.classList.remove('visible');
+          inspector.classList.add('d-none');
+          return;
+        }
+
+        const pt = active.points[state.selectedPointIndex];
+        nudgeBar.classList.add('visible');
+        inspector.classList.remove('d-none');
+
+        document.getElementById('nudgeLabel').textContent =
+          `P${state.selectedPointIndex + 1} (${Math.round(pt.x)}, ${Math.round(pt.y)})`;
+        document.getElementById('inspectorPointIdx').textContent = `#${state.selectedPointIndex + 1}`;
+
+        const inpX = document.getElementById('inpPointX');
+        const inpY = document.getElementById('inpPointY');
+        if (document.activeElement !== inpX) inpX.value = Math.round(pt.x * 10) / 10;
+        if (document.activeElement !== inpY) inpY.value = Math.round(pt.y * 10) / 10;
+      }
+
+      function renderShapesList() {
+        const listEl = document.getElementById('shapesList');
+        document.getElementById('shapeCountBadge').textContent = state.shapes.length;
+        listEl.innerHTML = '';
+
+        for (let i = state.shapes.length - 1; i >= 0; i--) {
+          const shape = state.shapes[i];
+          const isActive = shape.id === state.activeShapeId;
+
+          const item = document.createElement('div');
+          item.className = `shape-item ${isActive ? 'active' : ''}`;
+          item.innerHTML = `
+            <div class="shape-color-dot" style="background:${shape.fillEnabled && shape.type !== 'line' ? shape.fillColor : 'transparent'}; border-color:${shape.strokeEnabled ? shape.strokeColor : '#64748b'};"></div>
+            <div class="shape-meta">
+              <div class="shape-name">${escapeHtml(shape.name)}</div>
+              <div class="shape-sub">${shape.type} · ${shape.points.length} pt(s)</div>
+            </div>
+            <div class="d-flex align-items-center gap-1">
+              <button class="icon-action" data-act="up" title="Pujar capa"><i class="fa-solid fa-chevron-up"></i></button>
+              <button class="icon-action" data-act="down" title="Baixar capa"><i class="fa-solid fa-chevron-down"></i></button>
+              <button class="icon-action" data-act="vis" title="Mostrar/Amagar">
+                <i class="fa-solid ${shape.visible ? 'fa-eye' : 'fa-eye-slash'}"></i>
+              </button>
+              <button class="icon-action" data-act="dup" title="Duplicar"><i class="fa-regular fa-clone"></i></button>
+              <button class="icon-action delete" data-act="del" title="Eliminar"><i class="fa-solid fa-trash"></i></button>
+            </div>
+          `;
+
+          item.addEventListener('click', (e) => {
+            const btn = e.target.closest('button[data-act]');
+            if (!btn) {
+              state.activeShapeId = shape.id;
+              state.selectedPointIndex = -1;
+              syncAllUI();
+              return;
+            }
+
+            e.stopPropagation();
+            const act = btn.dataset.act;
+            const idx = state.shapes.findIndex(s => s.id === shape.id);
+
+            if (act === 'vis') {
+              shape.visible = !shape.visible;
+            } else if (act === 'up' && idx < state.shapes.length - 1) {
+              [state.shapes[idx], state.shapes[idx + 1]] = [state.shapes[idx + 1], state.shapes[idx]];
+            } else if (act === 'down' && idx > 0) {
+              [state.shapes[idx], state.shapes[idx - 1]] = [state.shapes[idx - 1], state.shapes[idx]];
+            } else if (act === 'dup') {
+              const copy = JSON.parse(JSON.stringify(shape));
+              copy.id = nextShapeId++;
+              copy.name = `${shape.name} còpia`;
+              copy.points = copy.points.map(pt => ({ x: pt.x + 20, y: pt.y + 20 }));
+              state.shapes.splice(idx + 1, 0, copy);
+              state.activeShapeId = copy.id;
+            } else if (act === 'del') {
+              state.shapes.splice(idx, 1);
+              if (state.shapes.length === 0) {
+                const fresh = createShape('vertex');
+                state.shapes.push(fresh);
+                state.activeShapeId = fresh.id;
+              } else if (state.activeShapeId === shape.id) {
+                state.activeShapeId = state.shapes[Math.max(0, idx - 1)].id;
+              }
+              state.selectedPointIndex = -1;
+            }
+            saveHistory();
+            syncAllUI();
+          });
+
+          listEl.appendChild(item);
+        }
+      }
+
+      function syncDocAndOptionInputs() {
+        document.getElementById('inpCanvasW').value = state.doc.width;
+        document.getElementById('inpCanvasH').value = state.doc.height;
+        document.getElementById('inpBgColor').value = state.doc.bgColor;
+        document.getElementById('chkShowGrid').checked = state.doc.showGrid;
+        document.getElementById('chkSnapGrid').checked = state.doc.snapGrid;
+        document.getElementById('chkIncludeBoilerplate').checked = state.codeOptions.includeBoilerplate;
+        document.getElementById('chkRoundCoords').checked = state.codeOptions.roundCoords;
+        document.getElementById('chkIncludeComments').checked = state.codeOptions.includeComments;
+        document.getElementById('chkExportTransparent').checked = state.exportOptions.transparentBg;
+      }
+
+      function syncActiveShapeControls() {
+        const active = getActiveShape();
+        if (!active) return;
+
+        document.querySelectorAll('.type-pill[data-shape-type]').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.shapeType === active.type);
+        });
+
+        document.getElementById('activePointCountBadge').textContent = `${active.points.length} pts`;
+        const inpName = document.getElementById('inpShapeName');
+        if (document.activeElement !== inpName) inpName.value = active.name;
+        document.getElementById('chkFill').checked = active.fillEnabled;
+        document.getElementById('inpFillColor').value = active.fillColor;
+        document.getElementById('inpFillAlpha').value = active.fillAlpha;
+        document.getElementById('chkStroke').checked = active.strokeEnabled;
+        document.getElementById('inpStrokeColor').value = active.strokeColor;
+        document.getElementById('inpStrokeWeight').value = active.strokeWeight;
+        document.getElementById('chkCloseShape').checked = active.closed;
+
+        document.getElementById('fillControlRow').classList.toggle('opacity-50', active.type === 'line');
+        document.getElementById('closeShapeRow').classList.toggle('d-none', isPrimitive(active.type));
+        document.getElementById('rectRadiusRow').classList.toggle('d-none', active.type !== 'rect');
+        document.getElementById('inpRectRadius').value = active.borderRadius || 0;
+        document.getElementById('rectRadiusVal').textContent = `${active.borderRadius || 0} px`;
+
+        updateModeHint();
+      }
+
+      function syncAllUI() {
+        syncActiveShapeControls();
+        updatePointInspectorAndNudge();
+        renderShapesList();
+        updateCodeOutput();
+        document.getElementById('hudCanvasSize').textContent = `${state.doc.width}×${state.doc.height}`;
+      }
+
+      function nudgeSelectedPoint(dx, dy) {
+        const active = getActiveShape();
+        if (!active || state.selectedPointIndex < 0 || !active.points[state.selectedPointIndex]) return;
+        active.points[state.selectedPointIndex].x += dx;
+        active.points[state.selectedPointIndex].y += dy;
+        saveHistory();
+        updatePointInspectorAndNudge();
+        updateCodeOutput();
+      }
+
+      function deleteSelectedPoint() {
+        const active = getActiveShape();
+        if (!active || state.selectedPointIndex < 0 || !active.points[state.selectedPointIndex]) return;
+        active.points.splice(state.selectedPointIndex, 1);
+        state.selectedPointIndex = Math.min(state.selectedPointIndex, active.points.length - 1);
+        saveHistory();
+        syncAllUI();
+      }
+
+      function startNewShape(optionalType = null) {
+        const active = getActiveShape();
+        const type = optionalType || (active ? active.type : 'vertex');
+        const created = createShape(type, active);
+        state.shapes.push(created);
+        state.activeShapeId = created.id;
+        state.selectedPointIndex = -1;
+        setTool('draw');
+        saveHistory();
+        syncAllUI();
+      }
+
+      async function copyGeneratedCode(btnEl) {
+        const code = generateFullCode();
+        try {
+          await navigator.clipboard.writeText(code);
+        } catch {
+          const ta = document.getElementById('codeOutput');
+          ta.select();
+          document.execCommand('copy');
+        }
+        if (btnEl) {
+          const originalHtml = btnEl.innerHTML;
+          btnEl.innerHTML = '<i class="fa-solid fa-check me-1"></i>Copiat!';
+          setTimeout(() => { btnEl.innerHTML = originalHtml; }, 1400);
+        }
+        showToast('Codi p5.js copiat al porta-retalls');
+      }
+
+      // ============================================================
+      // 9. EVENT BINDINGS
+      // ============================================================
+      function bindUIEvents() {
+        // Sidebar tabs
+        document.querySelectorAll('.sidebar-tab').forEach(tab => {
+          tab.addEventListener('click', () => {
+            document.querySelectorAll('.sidebar-tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-pane-custom').forEach(p => p.classList.remove('active'));
+            tab.classList.add('active');
+            document.getElementById(tab.dataset.tab).classList.add('active');
+            if (tab.dataset.tab === 'tab-code') updateCodeOutput();
+          });
+        });
+
+        // Main tools
+        document.getElementById('toolDraw').addEventListener('click', () => setTool('draw'));
+        document.getElementById('toolSelect').addEventListener('click', () => setTool('select'));
+        document.getElementById('toolPan').addEventListener('click', () => setTool('pan'));
+
+        // History & New Shape
+        document.getElementById('btnUndo').addEventListener('click', () => applyHistory(state.historyIndex - 1));
+        document.getElementById('btnRedo').addEventListener('click', () => applyHistory(state.historyIndex + 1));
+        document.getElementById('btnNewShape').addEventListener('click', () => startNewShape());
+        document.getElementById('btnSidebarNewShape').addEventListener('click', () => startNewShape());
+
+        // Clear all
+        document.getElementById('btnClearAll').addEventListener('click', () => {
+          if (!confirm('Segur que vols esborrar totes les figures?')) return;
+          const fresh = createShape('vertex');
+          state.shapes = [fresh];
+          state.activeShapeId = fresh.id;
+          state.selectedPointIndex = -1;
+          saveHistory();
+          syncAllUI();
+        });
+
+        // Copy & Download JS
+        document.getElementById('btnQuickCopy').addEventListener('click', (e) => copyGeneratedCode(e.currentTarget));
+        document.getElementById('btnCopyCode').addEventListener('click', (e) => copyGeneratedCode(e.currentTarget));
+        document.getElementById('btnDownloadJs').addEventListener('click', exportJs);
+
+        // File dropdown menu (Topbar)
+        const fileMenuBtn = document.getElementById('btnFileMenu');
+        const fileMenu = document.getElementById('fileDropdownMenu');
+        const inpImportJson = document.getElementById('inpImportJson');
+
+        const closeFileMenu = () => fileMenu.classList.remove('open');
+
+        fileMenuBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          fileMenu.classList.toggle('open');
+        });
+        document.addEventListener('click', closeFileMenu);
+
+        const openJsonImport = () => {
+          closeFileMenu();
+          inpImportJson.value = '';
+          inpImportJson.click();
+        };
+
+        inpImportJson.addEventListener('change', (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (file) importProjectJson(file);
+        });
+
+        document.getElementById('menuImportJson').addEventListener('click', openJsonImport);
+        document.getElementById('menuExportJson').addEventListener('click', () => { closeFileMenu(); exportProjectJson(); });
+        document.getElementById('menuExportSvg').addEventListener('click', () => { closeFileMenu(); exportSvg(); });
+        document.getElementById('menuExportPng').addEventListener('click', () => { closeFileMenu(); exportPng(); });
+        document.getElementById('menuExportJs').addEventListener('click', () => { closeFileMenu(); exportJs(); });
+
+        // Sidebar Export buttons
+        document.getElementById('btnImportJsonSide').addEventListener('click', openJsonImport);
+        document.getElementById('btnExportJsonSide').addEventListener('click', exportProjectJson);
+        document.getElementById('btnExportSvgSide').addEventListener('click', exportSvg);
+        document.getElementById('btnExportPngSide').addEventListener('click', exportPng);
+        document.getElementById('chkExportTransparent').addEventListener('change', (e) => {
+          state.exportOptions.transparentBg = e.target.checked;
+        });
+
+        // Shape type buttons
+        document.querySelectorAll('.type-pill[data-shape-type]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const newType = btn.dataset.shapeType;
+            const active = getActiveShape();
+
+            // Si la figura activa és buida o canviem entre tipus de vèrtexs, canviem el tipus directament
+            if (active && (active.points.length === 0 || (!isPrimitive(active.type) && !isPrimitive(newType)))) {
+              active.type = newType;
+              if (newType === 'line') active.fillEnabled = false;
+              setTool('draw');
+              saveHistory();
+              syncAllUI();
+            } else {
+              startNewShape(newType);
+            }
+          });
+        });
+
+        // Active shape properties
+        document.getElementById('inpShapeName').addEventListener('input', (e) => {
+          const active = getActiveShape();
+          if (!active) return;
+          active.name = e.target.value;
+          renderShapesList();
+          updateCodeOutput();
+        });
+        document.getElementById('inpShapeName').addEventListener('change', saveHistory);
+
+        document.getElementById('chkFill').addEventListener('change', (e) => {
+          const active = getActiveShape();
+          if (!active) return;
+          active.fillEnabled = e.target.checked;
+          saveHistory();
+          syncAllUI();
+        });
+
+        document.getElementById('inpFillColor').addEventListener('input', (e) => {
+          const active = getActiveShape();
+          if (!active) return;
+          active.fillColor = e.target.value;
+          renderShapesList();
+          updateCodeOutput();
+        });
+        document.getElementById('inpFillColor').addEventListener('change', saveHistory);
+
+        document.getElementById('inpFillAlpha').addEventListener('input', (e) => {
+          const active = getActiveShape();
+          if (!active) return;
+          active.fillAlpha = Number(e.target.value);
+          updateCodeOutput();
+        });
+        document.getElementById('inpFillAlpha').addEventListener('change', saveHistory);
+
+        document.getElementById('chkStroke').addEventListener('change', (e) => {
+          const active = getActiveShape();
+          if (!active) return;
+          active.strokeEnabled = e.target.checked;
+          saveHistory();
+          syncAllUI();
+        });
+
+        document.getElementById('inpStrokeColor').addEventListener('input', (e) => {
+          const active = getActiveShape();
+          if (!active) return;
+          active.strokeColor = e.target.value;
+          renderShapesList();
+          updateCodeOutput();
+        });
+        document.getElementById('inpStrokeColor').addEventListener('change', saveHistory);
+
+        document.getElementById('inpStrokeWeight').addEventListener('input', (e) => {
+          const active = getActiveShape();
+          if (!active) return;
+          active.strokeWeight = Math.max(0.5, Number(e.target.value) || 1);
+          updateCodeOutput();
+        });
+        document.getElementById('inpStrokeWeight').addEventListener('change', saveHistory);
+
+        document.getElementById('chkCloseShape').addEventListener('change', (e) => {
+          const active = getActiveShape();
+          if (!active) return;
+          active.closed = e.target.checked;
+          saveHistory();
+          updateCodeOutput();
+        });
+
+        document.getElementById('inpRectRadius').addEventListener('input', (e) => {
+          const active = getActiveShape();
+          if (!active) return;
+          active.borderRadius = Number(e.target.value) || 0;
+          document.getElementById('rectRadiusVal').textContent = `${active.borderRadius} px`;
+          updateCodeOutput();
+        });
+        document.getElementById('inpRectRadius').addEventListener('change', saveHistory);
+
+        // Selected point inspector & nudge bar
+        document.getElementById('inpPointX').addEventListener('input', (e) => {
+          const active = getActiveShape();
+          if (!active || !active.points[state.selectedPointIndex]) return;
+          const val = Number(e.target.value);
+          if (Number.isFinite(val)) {
+            active.points[state.selectedPointIndex].x = val;
+            updatePointInspectorAndNudge();
+            updateCodeOutput();
+          }
+        });
+        document.getElementById('inpPointX').addEventListener('change', saveHistory);
+
+        document.getElementById('inpPointY').addEventListener('input', (e) => {
+          const active = getActiveShape();
+          if (!active || !active.points[state.selectedPointIndex]) return;
+          const val = Number(e.target.value);
+          if (Number.isFinite(val)) {
+            active.points[state.selectedPointIndex].y = val;
+            updatePointInspectorAndNudge();
+            updateCodeOutput();
+          }
+        });
+        document.getElementById('inpPointY').addEventListener('change', saveHistory);
+
+        document.getElementById('btnInspectorDeletePoint').addEventListener('click', deleteSelectedPoint);
+        document.getElementById('nudgeDelete').addEventListener('click', deleteSelectedPoint);
+        document.getElementById('nudgeLeft').addEventListener('click', () => nudgeSelectedPoint(-state.nudgeStep, 0));
+        document.getElementById('nudgeRight').addEventListener('click', () => nudgeSelectedPoint(state.nudgeStep, 0));
+        document.getElementById('nudgeUp').addEventListener('click', () => nudgeSelectedPoint(0, -state.nudgeStep));
+        document.getElementById('nudgeDown').addEventListener('click', () => nudgeSelectedPoint(0, state.nudgeStep));
+
+        document.getElementById('nudgeStepBtn').addEventListener('click', (e) => {
+          const steps = [1, 5, 10];
+          const nextIdx = (steps.indexOf(state.nudgeStep) + 1) % steps.length;
+          state.nudgeStep = steps[nextIdx];
+          e.currentTarget.textContent = `${state.nudgeStep}px`;
+        });
+
+        // Zoom controls
+        document.getElementById('btnZoomIn').addEventListener('click', () => zoomAt(1.2));
+        document.getElementById('btnZoomOut').addEventListener('click', () => zoomAt(1 / 1.2));
+        document.getElementById('btnZoomFit').addEventListener('click', fitCanvasToView);
+
+        // Canvas & Grid settings
+        document.getElementById('inpCanvasW').addEventListener('change', (e) => {
+          state.doc.width = Math.max(100, Math.min(4000, Math.round(Number(e.target.value) || 800)));
+          e.target.value = state.doc.width;
+          syncAllUI();
+        });
+
+        document.getElementById('inpCanvasH').addEventListener('change', (e) => {
+          state.doc.height = Math.max(100, Math.min(4000, Math.round(Number(e.target.value) || 600)));
+          e.target.value = state.doc.height;
+          syncAllUI();
+        });
+
+        document.getElementById('inpBgColor').addEventListener('input', (e) => {
+          state.doc.bgColor = e.target.value;
+          updateCodeOutput();
+        });
+
+        document.getElementById('chkShowGrid').addEventListener('change', (e) => {
+          state.doc.showGrid = e.target.checked;
+        });
+
+        document.getElementById('chkSnapGrid').addEventListener('change', (e) => {
+          state.doc.snapGrid = e.target.checked;
+        });
+
+        // Reference image
+        document.getElementById('inpBgImage').addEventListener('change', (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file || !p5Instance) return;
+          const url = URL.createObjectURL(file);
+          p5Instance.loadImage(url, (img) => {
+            state.bgImage = img;
+            state.bgImageRawSize = { w: img.width, h: img.height };
+            document.getElementById('btnRemoveBgImage').classList.remove('d-none');
+            document.getElementById('bgImageControls').classList.remove('d-none');
+            URL.revokeObjectURL(url);
+          });
+        });
+
+        document.getElementById('btnRemoveBgImage').addEventListener('click', () => {
+          state.bgImage = null;
+          state.bgImageRawSize = null;
+          document.getElementById('inpBgImage').value = '';
+          document.getElementById('btnRemoveBgImage').classList.add('d-none');
+          document.getElementById('bgImageControls').classList.add('d-none');
+        });
+
+        document.getElementById('inpBgOpacity').addEventListener('input', (e) => {
+          const pct = Number(e.target.value);
+          state.bgImageOpacity = pct / 100;
+          document.getElementById('bgOpacityLabel').textContent = `${pct}%`;
+        });
+
+        document.getElementById('btnMatchImageSize').addEventListener('click', () => {
+          if (!state.bgImageRawSize) return;
+          state.doc.width = Math.max(100, Math.min(4000, Math.round(state.bgImageRawSize.w)));
+          state.doc.height = Math.max(100, Math.min(4000, Math.round(state.bgImageRawSize.h)));
+          syncDocAndOptionInputs();
+          syncAllUI();
+          fitCanvasToView();
+        });
+
+        // Code options
+        document.getElementById('chkIncludeBoilerplate').addEventListener('change', (e) => {
+          state.codeOptions.includeBoilerplate = e.target.checked;
+          updateCodeOutput();
+        });
+        document.getElementById('chkRoundCoords').addEventListener('change', (e) => {
+          state.codeOptions.roundCoords = e.target.checked;
+          updateCodeOutput();
+        });
+        document.getElementById('chkIncludeComments').addEventListener('change', (e) => {
+          state.codeOptions.includeComments = e.target.checked;
+          updateCodeOutput();
+        });
+
+        // Keyboard shortcuts
+        window.addEventListener('keydown', (e) => {
+          const tag = document.activeElement && document.activeElement.tagName;
+          const isEditingText = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+
+          if (e.code === 'Space' && !isEditingText) {
+            e.preventDefault();
+            state.pointer.spacePressed = true;
+            return;
+          }
+
+          if (isEditingText) return;
+
+          if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+            e.preventDefault();
+            if (e.shiftKey) {
+              applyHistory(state.historyIndex + 1);
+            } else {
+              applyHistory(state.historyIndex - 1);
+            }
+            return;
+          }
+
+          if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') {
+            e.preventDefault();
+            applyHistory(state.historyIndex + 1);
+            return;
+          }
+
+          switch (e.key.toLowerCase()) {
+            case 'p': setTool('draw'); break;
+            case 'v': setTool('select'); break;
+            case 'h': setTool('pan'); break;
+            case 'enter':
+              e.preventDefault();
+              startNewShape();
+              break;
+            case 'delete':
+            case 'backspace':
+              if (state.selectedPointIndex >= 0) {
+                e.preventDefault();
+                deleteSelectedPoint();
+              }
+              break;
+            case 'arrowleft':
+              if (state.selectedPointIndex >= 0) {
+                e.preventDefault();
+                nudgeSelectedPoint(-(e.shiftKey ? 10 : state.nudgeStep), 0);
+              }
+              break;
+            case 'arrowright':
+              if (state.selectedPointIndex >= 0) {
+                e.preventDefault();
+                nudgeSelectedPoint(e.shiftKey ? 10 : state.nudgeStep, 0);
+              }
+              break;
+            case 'arrowup':
+              if (state.selectedPointIndex >= 0) {
+                e.preventDefault();
+                nudgeSelectedPoint(0, -(e.shiftKey ? 10 : state.nudgeStep));
+              }
+              break;
+            case 'arrowdown':
+              if (state.selectedPointIndex >= 0) {
+                e.preventDefault();
+                nudgeSelectedPoint(0, e.shiftKey ? 10 : state.nudgeStep);
+              }
+              break;
+          }
+        });
+
+        window.addEventListener('keyup', (e) => {
+          if (e.code === 'Space') {
+            state.pointer.spacePressed = false;
+          }
+        });
+      }
+
+      // ============================================================
+      // 10. INIT
+      // ============================================================
+      function init() {
+        const first = createShape('vertex');
+        state.shapes.push(first);
+        state.activeShapeId = first.id;
+        syncDocAndOptionInputs();
+        bindUIEvents();
+        saveHistory();
+        syncAllUI();
+        initP5();
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>
+
