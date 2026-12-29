@@ -220,7 +220,7 @@
       top: 12px;
       right: 12px;
       color: #cbd5e1;
-      max-width: 360px;
+      max-width: 440px;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -421,6 +421,12 @@
     .transform-btn-row {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
+      gap: 5px;
+    }
+
+    .move-btn-row {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
       gap: 5px;
     }
 
@@ -640,7 +646,7 @@
       <button class="tool-btn active" id="toolDraw" title="Dibuixar / Afegir punts (P)">
         <i class="fa-solid fa-pen-nib"></i><span class="d-none d-sm-inline">Dibuixar</span>
       </button>
-      <button class="tool-btn" id="toolSelect" title="Seleccionar, moure i girar figures (V)">
+      <button class="tool-btn" id="toolSelect" title="Seleccionar, moure, escalar i girar (V)">
         <i class="fa-solid fa-arrow-pointer"></i><span class="d-none d-sm-inline">Moure</span>
       </button>
       <button class="tool-btn" id="toolPan" title="Desplaçar vista (H o Espai)">
@@ -717,14 +723,15 @@
         <span id="toastText"></span>
       </div>
 
-      <!-- Touch & Precision Nudge Bar -->
-      <div class="hud-pill" id="nudgeBar" aria-label="Ajust fi del punt seleccionat">
+      <!-- Touch & Precision Nudge Bar (punt individual o tota la figura) -->
+      <div class="hud-pill" id="nudgeBar" aria-label="Ajust fi del punt o de tota la figura">
         <span id="nudgeLabel" class="fw-semibold text-info" style="font-variant-numeric: tabular-nums;">P1</span>
-        <button class="nudge-btn" id="nudgeLeft" title="Esquerra"><i class="fa-solid fa-arrow-left"></i></button>
-        <button class="nudge-btn" id="nudgeUp" title="Amunt"><i class="fa-solid fa-arrow-up"></i></button>
-        <button class="nudge-btn" id="nudgeDown" title="Avall"><i class="fa-solid fa-arrow-down"></i></button>
-        <button class="nudge-btn" id="nudgeRight" title="Dreta"><i class="fa-solid fa-arrow-right"></i></button>
+        <button class="nudge-btn" id="nudgeLeft" title="Moure esquerra"><i class="fa-solid fa-arrow-left"></i></button>
+        <button class="nudge-btn" id="nudgeUp" title="Moure amunt"><i class="fa-solid fa-arrow-up"></i></button>
+        <button class="nudge-btn" id="nudgeDown" title="Moure avall"><i class="fa-solid fa-arrow-down"></i></button>
+        <button class="nudge-btn" id="nudgeRight" title="Moure dreta"><i class="fa-solid fa-arrow-right"></i></button>
         <button class="nudge-btn" id="nudgeStepBtn" title="Canviar pas (1px/5px/10px)" style="width:auto; padding:0 8px; font-size:11px; font-weight:700;">1px</button>
+        <button class="nudge-btn" id="nudgeWholeBtn" title="Canviar a moure tota la figura (Esc)" style="width:auto; padding:0 8px; font-size:11px; font-weight:600;">Tota</button>
         <button class="nudge-btn danger" id="nudgeDelete" title="Eliminar punt"><i class="fa-solid fa-trash"></i></button>
       </div>
 
@@ -843,13 +850,53 @@
           </div>
         </div>
 
-        <!-- Transform: Rotate & Mirror -->
+        <!-- Transform: Move Whole Shape, Scale, Rotate & Mirror -->
         <div class="panel-section" id="transformSection">
           <div class="section-title">
-            <span>Transformació (Gir i Mirall)</span>
+            <span>Moure, Escala, Gir i Mirall</span>
             <button class="btn-link-reset" id="btnResetTransform" title="Restablir gir i mirall">Restablir</button>
           </div>
 
+          <!-- Move all points of the shape at once -->
+          <div class="row g-2 mb-2">
+            <div class="col-6">
+              <label class="small text-secondary" for="inpShapeCenterX">Centre X</label>
+              <input type="number" id="inpShapeCenterX" class="form-control-dark" step="1" title="Mou tots els punts de la figura en X" />
+            </div>
+            <div class="col-6">
+              <label class="small text-secondary" for="inpShapeCenterY">Centre Y</label>
+              <input type="number" id="inpShapeCenterY" class="form-control-dark" step="1" title="Mou tots els punts de la figura en Y" />
+            </div>
+          </div>
+
+          <div class="move-btn-row mb-2">
+            <button class="transform-btn" id="btnMoveShapeLeft" title="Moure tota la figura a l'esquerra">
+              <i class="fa-solid fa-arrow-left"></i>
+            </button>
+            <button class="transform-btn" id="btnMoveShapeUp" title="Moure tota la figura amunt">
+              <i class="fa-solid fa-arrow-up"></i>
+            </button>
+            <button class="transform-btn" id="btnMoveShapeDown" title="Moure tota la figura avall">
+              <i class="fa-solid fa-arrow-down"></i>
+            </button>
+            <button class="transform-btn" id="btnMoveShapeRight" title="Moure tota la figura a la dreta">
+              <i class="fa-solid fa-arrow-right"></i>
+            </button>
+            <button class="transform-btn" id="btnMoveShapeStep" title="Canviar pas de desplaçament (1px/5px/10px)">
+              1px
+            </button>
+          </div>
+
+          <!-- Proportional Scale -->
+          <div class="small text-secondary mb-1">Escala proporcional (des del centre)</div>
+          <div class="transform-btn-row mb-3">
+            <button class="transform-btn" id="btnScaleDown10" title="Reduir un 10%">-10%</button>
+            <button class="transform-btn" id="btnScaleUp10" title="Ampliar un 10%">+10%</button>
+            <button class="transform-btn" id="btnScaleHalf" title="Escalar a la meitat (50%)">×0.5</button>
+            <button class="transform-btn" id="btnScaleDouble" title="Duplicar mida (200%)">×2</button>
+          </div>
+
+          <!-- Rotate -->
           <div class="d-flex align-items-center gap-2 mb-2">
             <label class="small text-secondary mb-0" for="inpShapeRotationRange" style="white-space:nowrap;">Gir (°)</label>
             <input type="range" id="inpShapeRotationRange" class="form-range flex-grow-1 mb-0" min="0" max="360" step="1" value="0" />
@@ -871,6 +918,7 @@
             </button>
           </div>
 
+          <!-- Mirror -->
           <div class="mirror-btn-row">
             <button class="transform-btn" id="btnFlipH" title="Imatge especular horitzontal (X)">
               <i class="fa-solid fa-left-right"></i><span>Mirall H</span>
@@ -1074,6 +1122,7 @@
       };
 
       const COLOR_PALETTE = ['#3b82f6', '#10b981', '#f59e0b', '#ec4899', '#8b5cf6', '#06b6d4', '#ef4444'];
+      const BBOX_HANDLE_PAD_PX = 8;
 
       let nextShapeId = 1;
       let toastTimer = null;
@@ -1117,6 +1166,7 @@
           inCanvas: false,
           draggingPoint: false,
           draggingShape: false,
+          scalingShape: false,
           rotatingShape: false,
           panning: false,
           spacePressed: false,
@@ -1125,7 +1175,19 @@
           dragStartWorldX: 0,
           dragStartWorldY: 0,
           dragOriginPoints: null,
+          dragDeltaX: 0,
+          dragDeltaY: 0,
           dragFixedOtherWorld: null,
+          scaleHandle: null,
+          scaleFactor: 1,
+          scaleFromCenter: false,
+          scaleOrigPoints: null,
+          scaleOrigCenter: null,
+          scaleOrigCornerW: null,
+          scaleOrigOppW: null,
+          scaleDragOffsetX: 0,
+          scaleDragOffsetY: 0,
+          scaleOrigBorderRadius: 0,
           rotateCenterX: 0,
           rotateCenterY: 0,
           dragMoved: false
@@ -1192,6 +1254,12 @@
         }
       }
 
+      function canScaleShape(shape) {
+        if (!shape || !shape.points || shape.points.length < 2) return false;
+        const b = getShapeLocalBounds(shape);
+        return !!(b && (b.halfW > 0.5 || b.halfH > 0.5));
+      }
+
       function hasTransform(shape) {
         if (!shape) return false;
         const rot = normalizeAngle(shape.rotation || 0);
@@ -1234,6 +1302,53 @@
         const b = getShapeLocalBounds(shape);
         if (!b) return { cx: 0, cy: 0 };
         return { cx: b.cx, cy: b.cy };
+      }
+
+      function moveShapeBy(shape, dx, dy) {
+        if (!shape || !shape.points || shape.points.length === 0) return;
+        if (dx === 0 && dy === 0) return;
+        for (const pt of shape.points) {
+          pt.x = Math.round((pt.x + dx) * 100) / 100;
+          pt.y = Math.round((pt.y + dy) * 100) / 100;
+        }
+      }
+
+      function moveShapeCenterTo(shape, targetCx, targetCy) {
+        if (!shape || !shape.points || shape.points.length === 0) return;
+        const { cx, cy } = getShapeCenter(shape);
+        moveShapeBy(shape, targetCx - cx, targetCy - cy);
+      }
+
+      function scaleShapeFromAnchor(shape, factor, anchorX, anchorY, origPoints = null, origCenter = null, origBorderRadius = null) {
+        if (!shape || !shape.points || shape.points.length < 2) return;
+        const pts = origPoints || shape.points;
+        const c = origCenter || getShapeCenter(shape);
+        const newCx = anchorX + factor * (c.cx - anchorX);
+        const newCy = anchorY + factor * (c.cy - anchorY);
+
+        shape.points = pts.map(pt => ({
+          x: Math.round((newCx + factor * (pt.x - c.cx)) * 100) / 100,
+          y: Math.round((newCy + factor * (pt.y - c.cy)) * 100) / 100
+        }));
+
+        if (shape.type === 'rect') {
+          const baseR = origBorderRadius !== null ? origBorderRadius : (shape.borderRadius || 0);
+          if (baseR > 0) {
+            shape.borderRadius = Math.max(0, Math.min(100, Math.round(baseR * factor)));
+          }
+        }
+      }
+
+      function scaleActiveShapeBy(factor) {
+        const active = getActiveShape();
+        if (!active || !canScaleShape(active)) return;
+        const bbox = getShapeLocalBounds(active);
+        const diag = Math.hypot(bbox.halfW * 2, bbox.halfH * 2);
+        const minFactor = Math.min(0.5, Math.max(0.05, 8 / Math.max(1, diag)));
+        const clamped = Math.max(minFactor, Math.min(20, factor));
+        scaleShapeFromAnchor(active, clamped, bbox.cx, bbox.cy);
+        saveHistory();
+        syncAllUI();
       }
 
       function localToWorld(shape, lx, ly) {
@@ -1306,15 +1421,63 @@
         shape.points[otherIdx].y = newCy - uy;
       }
 
+      function getScaleHandles(shape) {
+        if (!canScaleShape(shape)) return [];
+        const bbox = getShapeLocalBounds(shape);
+        if (!bbox) return [];
+        const pad = BBOX_HANDLE_PAD_PX / state.view.zoom;
+        const rad = (shape.rotation || 0) * Math.PI / 180;
+        const cos = Math.cos(rad);
+        const sin = Math.sin(rad);
+
+        const defs = [
+          { id: 'nw', sx: -1, sy: -1 },
+          { id: 'ne', sx: 1, sy: -1 },
+          { id: 'se', sx: 1, sy: 1 },
+          { id: 'sw', sx: -1, sy: 1 }
+        ];
+
+        return defs.map(d => {
+          const hxLocal = d.sx * (bbox.halfW + pad);
+          const hyLocal = d.sy * (bbox.halfH + pad);
+          const cxLocal = d.sx * bbox.halfW;
+          const cyLocal = d.sy * bbox.halfH;
+
+          return {
+            id: d.id,
+            sx: d.sx,
+            sy: d.sy,
+            x: bbox.cx + hxLocal * cos - hyLocal * sin,
+            y: bbox.cy + hxLocal * sin + hyLocal * cos,
+            cornerX: bbox.cx + cxLocal * cos - cyLocal * sin,
+            cornerY: bbox.cy + cxLocal * sin + cyLocal * cos,
+            oppX: bbox.cx - cxLocal * cos + cyLocal * sin,
+            oppY: bbox.cy - cxLocal * sin - cyLocal * cos,
+            cx: bbox.cx,
+            cy: bbox.cy
+          };
+        });
+      }
+
+      function getScaleHandleCursor(handle, rotationDeg = 0) {
+        const baseAngle = Math.atan2(handle.sy, handle.sx) * 180 / Math.PI;
+        const a = (((baseAngle + (rotationDeg || 0)) % 180) + 180) % 180;
+        if (a < 22.5 || a >= 157.5) return 'ew-resize';
+        if (a < 67.5) return 'nwse-resize';
+        if (a < 112.5) return 'ns-resize';
+        return 'nesw-resize';
+      }
+
       function getRotationHandlePos(shape) {
         if (!canTransformShape(shape)) return null;
         const bbox = getShapeLocalBounds(shape);
         if (!bbox) return null;
-        const offset = 28 / state.view.zoom;
+        const pad = BBOX_HANDLE_PAD_PX / state.view.zoom;
+        const offset = 24 / state.view.zoom;
         const rad = (shape.rotation || 0) * Math.PI / 180;
         const sin = Math.sin(rad);
         const cos = Math.cos(rad);
-        const topDist = bbox.halfH;
+        const topDist = bbox.halfH + pad;
         const handleDist = topDist + offset;
         return {
           x: bbox.cx + handleDist * sin,
@@ -2029,6 +2192,20 @@
         return null;
       }
 
+      function findScaleHandleAt(wx, wy) {
+        if (state.tool !== 'select') return null;
+        const active = getActiveShape();
+        if (!active || !active.visible || !canScaleShape(active)) return null;
+        const handles = getScaleHandles(active);
+        const hitRadius = 8 / state.view.zoom;
+        for (const h of handles) {
+          if (Math.hypot(h.x - wx, h.y - wy) <= hitRadius) {
+            return { shape: active, handle: h };
+          }
+        }
+        return null;
+      }
+
       function findPointAt(wx, wy) {
         const hitRadius = 11 / state.view.zoom;
         const active = getActiveShape();
@@ -2077,6 +2254,21 @@
           if (intersect) inside = !inside;
         }
         return inside;
+      }
+
+      function hitTestShapeBounds(shape, wx, wy) {
+        if (!shape || !shape.visible || shape.points.length < 2) return false;
+        const bbox = getShapeLocalBounds(shape);
+        if (!bbox) return false;
+        const tol = BBOX_HANDLE_PAD_PX / state.view.zoom;
+        const rad = (shape.rotation || 0) * Math.PI / 180;
+        const cos = Math.cos(rad);
+        const sin = Math.sin(rad);
+        const rx = wx - bbox.cx;
+        const ry = wy - bbox.cy;
+        const ux = rx * cos + ry * sin;
+        const uy = -rx * sin + ry * cos;
+        return Math.abs(ux) <= bbox.halfW + tol && Math.abs(uy) <= bbox.halfH + tol;
       }
 
       function hitTestShapeBody(shape, wx, wy) {
@@ -2132,6 +2324,11 @@
           if (hitTestShapeBody(state.shapes[i], wx, wy)) {
             return state.shapes[i];
           }
+        }
+        // Fallback: permet agafar la figura activa des de qualsevol punt de la seva caixa delimitadora
+        const active = getActiveShape();
+        if (active && hitTestShapeBounds(active, wx, wy)) {
+          return active;
         }
         return null;
       }
@@ -2350,6 +2547,7 @@
       function drawShapeOverlayHandles(p, shape, isActive) {
         if (!shape.visible || shape.points.length === 0) return;
         const invZ = 1 / state.view.zoom;
+        const pad = BBOX_HANDLE_PAD_PX * invZ;
         const pts = shape.points;
 
         p.push();
@@ -2386,61 +2584,131 @@
           p.pop();
         }
 
-        // Transform bounding box & rotation handle in Select mode
-        if (isActive && state.tool === 'select' && canTransformShape(shape)) {
+        // Transform bounding box, corner scale handles & rotation handle in Select mode
+        if (isActive && state.tool === 'select' && pts.length >= 2) {
           const bbox = getShapeLocalBounds(shape);
-          const rotHandle = getRotationHandlePos(shape);
-          if (bbox && rotHandle) {
+          if (bbox) {
+            const boxW = bbox.halfW * 2 + pad * 2;
+            const boxH = bbox.halfH * 2 + pad * 2;
+
             p.push();
             p.translate(bbox.cx, bbox.cy);
             if (shape.rotation) p.rotate(p.radians(shape.rotation));
-            p.noFill();
-            p.stroke(56, 189, 248, 165);
+            p.fill(56, 189, 248, (state.pointer.draggingShape || state.pointer.scalingShape) ? 26 : 10);
+            p.stroke(56, 189, 248, 185);
             p.strokeWeight(1.2 * invZ);
             p.drawingContext.setLineDash([5 * invZ, 4 * invZ]);
             p.rectMode(p.CENTER);
-            p.rect(0, 0, Math.max(2, bbox.halfW * 2), Math.max(2, bbox.halfH * 2));
+            p.rect(0, 0, boxW, boxH);
             p.rectMode(p.CORNER);
             p.drawingContext.setLineDash([]);
 
             // Center pivot crosshair
             p.stroke(56, 189, 248, 220);
-            const ch = 4.5 * invZ;
+            const ch = 5 * invZ;
             p.line(-ch, 0, ch, 0);
             p.line(0, -ch, 0, ch);
             p.pop();
 
-            // Rotation stem & handle
-            p.push();
-            p.stroke(56, 189, 248, 215);
-            p.strokeWeight(1.5 * invZ);
-            p.line(rotHandle.stemX, rotHandle.stemY, rotHandle.x, rotHandle.y);
+            // Corner proportional scale handles
+            if (canScaleShape(shape)) {
+              const scaleHandles = getScaleHandles(shape);
+              const handleSize = 8.5 * invZ;
+              let activeScaleHandle = null;
 
-            p.fill(state.pointer.rotatingShape ? '#f59e0b' : '#0ea5e9');
-            p.stroke(255);
-            p.strokeWeight(1.8 * invZ);
-            const hr = (state.pointer.rotatingShape ? 7.5 : 6.5) * invZ;
-            p.circle(rotHandle.x, rotHandle.y, hr * 2);
+              for (const h of scaleHandles) {
+                const isDraggingThis = state.pointer.scalingShape && state.pointer.scaleHandle && state.pointer.scaleHandle.id === h.id;
+                if (isDraggingThis) activeScaleHandle = h;
 
-            p.noStroke();
-            p.fill(255);
-            p.circle(rotHandle.x, rotHandle.y, 2.4 * invZ);
+                p.push();
+                p.translate(h.x, h.y);
+                if (shape.rotation) p.rotate(p.radians(shape.rotation));
+                p.rectMode(p.CENTER);
+                p.fill(isDraggingThis ? '#f59e0b' : '#ffffff');
+                p.stroke(isDraggingThis ? '#ffffff' : '#0ea5e9');
+                p.strokeWeight(1.8 * invZ);
+                const sz = isDraggingThis ? handleSize * 1.18 : handleSize;
+                p.rect(0, 0, sz, sz, 1.8 * invZ);
+                p.rectMode(p.CORNER);
+                p.pop();
+              }
 
-            // Live angle pill while rotating
-            if (state.pointer.rotatingShape) {
-              const label = `${Math.round((shape.rotation || 0) * 10) / 10}°`;
+              // Live scale pill while scaling
+              if (state.pointer.scalingShape && activeScaleHandle) {
+                const pct = Math.round(state.pointer.scaleFactor * 100);
+                const label = state.pointer.scaleFromCenter ? `${pct}% (centre)` : `${pct}%`;
+                p.push();
+                p.textSize(11 * invZ);
+                const tw = p.textWidth(label) + 12 * invZ;
+                const th = 19 * invZ;
+                const lx = activeScaleHandle.x + 12 * invZ;
+                const ly = activeScaleHandle.y - th / 2;
+                p.noStroke();
+                p.fill(15, 23, 42, 230);
+                p.rect(lx, ly, tw, th, 4 * invZ);
+                p.fill('#f59e0b');
+                p.textAlign(p.CENTER, p.CENTER);
+                p.text(label, lx + tw / 2, ly + th / 2);
+                p.pop();
+              }
+            }
+
+            // Live delta pill while moving entire shape
+            if (state.pointer.draggingShape) {
+              const dx = Math.round(state.pointer.dragDeltaX);
+              const dy = Math.round(state.pointer.dragDeltaY);
+              const label = `ΔX: ${dx >= 0 ? '+' : ''}${dx}  ΔY: ${dy >= 0 ? '+' : ''}${dy}`;
+              p.push();
               p.textSize(11 * invZ);
               const tw = p.textWidth(label) + 12 * invZ;
               const th = 19 * invZ;
-              const lx = rotHandle.x + 12 * invZ;
-              const ly = rotHandle.y - th / 2;
+              const lx = bbox.cx - tw / 2;
+              const ly = bbox.cy + bbox.halfH + pad + 10 * invZ;
+              p.noStroke();
               p.fill(15, 23, 42, 230);
               p.rect(lx, ly, tw, th, 4 * invZ);
               p.fill('#38bdf8');
               p.textAlign(p.CENTER, p.CENTER);
               p.text(label, lx + tw / 2, ly + th / 2);
+              p.pop();
             }
-            p.pop();
+
+            // Rotation stem & handle (when shape can rotate)
+            if (canTransformShape(shape)) {
+              const rotHandle = getRotationHandlePos(shape);
+              if (rotHandle) {
+                p.push();
+                p.stroke(56, 189, 248, 215);
+                p.strokeWeight(1.5 * invZ);
+                p.line(rotHandle.stemX, rotHandle.stemY, rotHandle.x, rotHandle.y);
+
+                p.fill(state.pointer.rotatingShape ? '#f59e0b' : '#0ea5e9');
+                p.stroke(255);
+                p.strokeWeight(1.8 * invZ);
+                const hr = (state.pointer.rotatingShape ? 7.5 : 6.5) * invZ;
+                p.circle(rotHandle.x, rotHandle.y, hr * 2);
+
+                p.noStroke();
+                p.fill(255);
+                p.circle(rotHandle.x, rotHandle.y, 2.4 * invZ);
+
+                // Live angle pill while rotating
+                if (state.pointer.rotatingShape) {
+                  const label = `${Math.round((shape.rotation || 0) * 10) / 10}°`;
+                  p.textSize(11 * invZ);
+                  const tw = p.textWidth(label) + 12 * invZ;
+                  const th = 19 * invZ;
+                  const lx = rotHandle.x + 12 * invZ;
+                  const ly = rotHandle.y - th / 2;
+                  p.fill(15, 23, 42, 230);
+                  p.rect(lx, ly, tw, th, 4 * invZ);
+                  p.fill('#38bdf8');
+                  p.textAlign(p.CENTER, p.CENTER);
+                  p.text(label, lx + tw / 2, ly + th / 2);
+                }
+                p.pop();
+              }
+            }
           }
         }
 
@@ -2634,6 +2902,8 @@
           state.pointer.lastClientX = e.clientX;
           state.pointer.lastClientY = e.clientY;
           state.pointer.dragMoved = false;
+          state.pointer.dragDeltaX = 0;
+          state.pointer.dragDeltaY = 0;
           state.pointer.dragFixedOtherWorld = null;
 
           // Pan with middle mouse, Space+drag, or Pan tool
@@ -2668,7 +2938,29 @@
               return;
             }
 
-            // 2. Vertex / control point
+            // 2. Corner proportional scale handles of active shape
+            const hitScale = findScaleHandleAt(w.x, w.y);
+            if (hitScale) {
+              const s = hitScale.shape;
+              const h = hitScale.handle;
+              state.selectedPointIndex = -1;
+              state.pointer.scalingShape = true;
+              state.pointer.scaleHandle = h;
+              state.pointer.scaleFactor = 1;
+              state.pointer.scaleFromCenter = e.altKey;
+              state.pointer.scaleOrigPoints = s.points.map(pt => ({ ...pt }));
+              state.pointer.scaleOrigCenter = { cx: h.cx, cy: h.cy };
+              state.pointer.scaleOrigCornerW = { x: h.cornerX, y: h.cornerY };
+              state.pointer.scaleOrigOppW = { x: h.oppX, y: h.oppY };
+              state.pointer.scaleDragOffsetX = w.x - h.cornerX;
+              state.pointer.scaleDragOffsetY = w.y - h.cornerY;
+              state.pointer.scaleOrigBorderRadius = s.borderRadius || 0;
+              canvasEl.style.cursor = getScaleHandleCursor(h, s.rotation);
+              syncAllUI();
+              return;
+            }
+
+            // 3. Vertex / control point
             const hitPt = findPointAt(w.x, w.y);
             if (hitPt) {
               state.activeShapeId = hitPt.shape.id;
@@ -2686,7 +2978,7 @@
               return;
             }
 
-            // 3. Shape body
+            // 4. Shape body or active shape bounding box (moves ALL points at once)
             const hitShape = findShapeAt(w.x, w.y);
             if (hitShape) {
               state.activeShapeId = hitShape.id;
@@ -2695,6 +2987,7 @@
               state.pointer.dragStartWorldX = w.x;
               state.pointer.dragStartWorldY = w.y;
               state.pointer.dragOriginPoints = hitShape.points.map(pt => ({ ...pt }));
+              canvasEl.style.cursor = 'grabbing';
               syncAllUI();
               return;
             }
@@ -2777,6 +3070,67 @@
             return;
           }
 
+          if (state.pointer.scalingShape) {
+            const active = getActiveShape();
+            if (active && state.pointer.scaleOrigPoints && state.pointer.scaleOrigCenter) {
+              const fromCenter = e.altKey;
+              state.pointer.scaleFromCenter = fromCenter;
+
+              const anchor = fromCenter
+                ? { x: state.pointer.scaleOrigCenter.cx, y: state.pointer.scaleOrigCenter.cy }
+                : state.pointer.scaleOrigOppW;
+              const origCorner = state.pointer.scaleOrigCornerW;
+
+              const vx = origCorner.x - anchor.x;
+              const vy = origCorner.y - anchor.y;
+              const lenSq = vx * vx + vy * vy;
+
+              if (lenSq > 0.25) {
+                let targetX = w.x - state.pointer.scaleDragOffsetX;
+                let targetY = w.y - state.pointer.scaleDragOffsetY;
+                if (state.doc.snapGrid) {
+                  targetX = snapValue(targetX);
+                  targetY = snapValue(targetY);
+                }
+
+                const ux = targetX - anchor.x;
+                const uy = targetY - anchor.y;
+                let factor = (ux * vx + uy * vy) / lenSq;
+
+                if (e.shiftKey) {
+                  factor = Math.round(factor * 10) / 10;
+                }
+
+                const origDist = Math.sqrt(lenSq);
+                const minDist = fromCenter ? 4 : 8;
+                const minFactor = Math.min(0.5, Math.max(0.05, minDist / origDist));
+                factor = Math.max(minFactor, Math.min(20, factor));
+
+                state.pointer.scaleFactor = factor;
+                scaleShapeFromAnchor(
+                  active,
+                  factor,
+                  anchor.x,
+                  anchor.y,
+                  state.pointer.scaleOrigPoints,
+                  state.pointer.scaleOrigCenter,
+                  state.pointer.scaleOrigBorderRadius
+                );
+
+                if (active.type === 'rect') {
+                  document.getElementById('inpRectRadius').value = active.borderRadius || 0;
+                  document.getElementById('rectRadiusVal').textContent = `${active.borderRadius || 0} px`;
+                }
+
+                state.pointer.dragMoved = true;
+                syncTransformControls();
+                updatePointInspectorAndNudge();
+                updateCodeOutput();
+              }
+            }
+            return;
+          }
+
           if (state.pointer.draggingPoint) {
             const active = getActiveShape();
             if (active && active.points[state.selectedPointIndex]) {
@@ -2802,6 +3156,7 @@
                 active.points[state.selectedPointIndex].y = ty;
               }
               state.pointer.dragMoved = true;
+              syncTransformControls();
               updatePointInspectorAndNudge();
               updateCodeOutput();
             }
@@ -2810,14 +3165,27 @@
 
           if (state.pointer.draggingShape) {
             const active = getActiveShape();
-            if (active && state.pointer.dragOriginPoints) {
-              const dx = w.x - state.pointer.dragStartWorldX;
-              const dy = w.y - state.pointer.dragStartWorldY;
+            if (active && state.pointer.dragOriginPoints && state.pointer.dragOriginPoints.length > 0) {
+              let dx = w.x - state.pointer.dragStartWorldX;
+              let dy = w.y - state.pointer.dragStartWorldY;
+              if (state.doc.snapGrid) {
+                // Ajusta el desplaçament de manera uniforme per no deformar la figura
+                const ref = state.pointer.dragOriginPoints[0];
+                dx = snapValue(ref.x + dx) - ref.x;
+                dy = snapValue(ref.y + dy) - ref.y;
+              } else {
+                dx = Math.round(dx * 10) / 10;
+                dy = Math.round(dy * 10) / 10;
+              }
+              state.pointer.dragDeltaX = dx;
+              state.pointer.dragDeltaY = dy;
               active.points = state.pointer.dragOriginPoints.map(pt => ({
-                x: snapValue(pt.x + dx),
-                y: snapValue(pt.y + dy)
+                x: Math.round((pt.x + dx) * 100) / 100,
+                y: Math.round((pt.y + dy) * 100) / 100
               }));
               state.pointer.dragMoved = true;
+              syncTransformControls();
+              updatePointInspectorAndNudge();
               updateCodeOutput();
             }
             return;
@@ -2827,7 +3195,12 @@
         });
 
         const endPointer = () => {
-          if (state.pointer.draggingPoint || state.pointer.draggingShape || state.pointer.rotatingShape) {
+          if (
+            state.pointer.draggingPoint ||
+            state.pointer.draggingShape ||
+            state.pointer.scalingShape ||
+            state.pointer.rotatingShape
+          ) {
             if (state.pointer.dragMoved) {
               saveHistory();
               syncAllUI();
@@ -2836,9 +3209,22 @@
           state.pointer.panning = false;
           state.pointer.draggingPoint = false;
           state.pointer.draggingShape = false;
+          state.pointer.scalingShape = false;
           state.pointer.rotatingShape = false;
           state.pointer.dragOriginPoints = null;
+          state.pointer.dragDeltaX = 0;
+          state.pointer.dragDeltaY = 0;
           state.pointer.dragFixedOtherWorld = null;
+          state.pointer.scaleHandle = null;
+          state.pointer.scaleFactor = 1;
+          state.pointer.scaleFromCenter = false;
+          state.pointer.scaleOrigPoints = null;
+          state.pointer.scaleOrigCenter = null;
+          state.pointer.scaleOrigCornerW = null;
+          state.pointer.scaleOrigOppW = null;
+          state.pointer.scaleDragOffsetX = 0;
+          state.pointer.scaleDragOffsetY = 0;
+          state.pointer.scaleOrigBorderRadius = 0;
           updateCursor(canvasEl, state.pointer.worldX, state.pointer.worldY);
         };
 
@@ -2854,16 +3240,30 @@
           el.style.cursor = state.pointer.panning ? 'grabbing' : 'grab';
           return;
         }
-        if (state.tool === 'select' && findRotationHandleAt(wx, wy)) {
-          el.style.cursor = state.pointer.rotatingShape ? 'grabbing' : 'grab';
-          return;
+        if (state.tool === 'select') {
+          if (state.pointer.scalingShape && state.pointer.scaleHandle) {
+            const active = getActiveShape();
+            el.style.cursor = getScaleHandleCursor(state.pointer.scaleHandle, active ? active.rotation : 0);
+            return;
+          }
+          if (findRotationHandleAt(wx, wy)) {
+            el.style.cursor = state.pointer.rotatingShape ? 'grabbing' : 'grab';
+            return;
+          }
+          const hitScale = findScaleHandleAt(wx, wy);
+          if (hitScale) {
+            el.style.cursor = getScaleHandleCursor(hitScale.handle, hitScale.shape.rotation);
+            return;
+          }
         }
         if (findPointAt(wx, wy)) {
           el.style.cursor = 'move';
           return;
         }
         if (state.tool === 'select') {
-          el.style.cursor = findShapeAt(wx, wy) ? 'grab' : 'default';
+          el.style.cursor = state.pointer.draggingShape
+            ? 'grabbing'
+            : (findShapeAt(wx, wy) ? 'grab' : 'default');
           return;
         }
         el.style.cursor = 'crosshair';
@@ -2874,10 +3274,14 @@
       // =====================================================
       function setTool(toolName) {
         state.tool = toolName;
+        if (toolName === 'select') {
+          state.selectedPointIndex = -1;
+        }
         document.getElementById('toolDraw').classList.toggle('active', toolName === 'draw');
         document.getElementById('toolSelect').classList.toggle('active', toolName === 'select');
         document.getElementById('toolPan').classList.toggle('active', toolName === 'pan');
         updateModeHint();
+        updatePointInspectorAndNudge();
       }
 
       function updateModeHint() {
@@ -2886,36 +3290,65 @@
         if (state.tool === 'pan') {
           hintEl.textContent = 'Arrossega per moure la vista · Roda del ratolí per fer zoom';
         } else if (state.tool === 'select') {
-          hintEl.textContent = 'Mou punts/figures · Arrossega la nansa superior per girar (Shift=15°)';
+          hintEl.textContent = 'Arrossega per moure · Cantonades per escalar (Alt: centre, Shift: 10%) · Nansa superior per girar';
         } else if (active) {
           hintEl.textContent = SHAPE_HINTS[active.type] || 'Fes clic al llenç per dibuixar';
         }
       }
 
+      function updateNudgeStepLabels() {
+        const txt = `${state.nudgeStep}px`;
+        document.getElementById('nudgeStepBtn').textContent = txt;
+        document.getElementById('btnMoveShapeStep').textContent = txt;
+      }
+
+      function cycleNudgeStep() {
+        const steps = [1, 5, 10];
+        const nextIdx = (steps.indexOf(state.nudgeStep) + 1) % steps.length;
+        state.nudgeStep = steps[nextIdx];
+        updateNudgeStepLabels();
+      }
+
       function updatePointInspectorAndNudge() {
         const active = getActiveShape();
-        const hasPoint = active && state.selectedPointIndex >= 0 && active.points[state.selectedPointIndex];
+        const hasPoint = !!(active && state.selectedPointIndex >= 0 && active.points[state.selectedPointIndex]);
+        const hasWholeShape = !!(active && active.points.length > 0 && state.tool === 'select');
         const nudgeBar = document.getElementById('nudgeBar');
         const inspector = document.getElementById('pointInspectorSection');
+        const deleteBtn = document.getElementById('nudgeDelete');
+        const wholeBtn = document.getElementById('nudgeWholeBtn');
 
-        if (!hasPoint) {
-          nudgeBar.classList.remove('visible');
-          inspector.classList.add('d-none');
+        if (hasPoint) {
+          const rawPt = active.points[state.selectedPointIndex];
+          const pt = localToWorld(active, rawPt.x, rawPt.y);
+          nudgeBar.classList.add('visible');
+          inspector.classList.remove('d-none');
+          deleteBtn.classList.remove('d-none');
+          wholeBtn.classList.toggle('d-none', active.points.length < 2);
+          document.getElementById('nudgeLabel').textContent =
+            `P${state.selectedPointIndex + 1} (${Math.round(pt.x)}, ${Math.round(pt.y)})`;
+          document.getElementById('inspectorPointIdx').textContent = `#${state.selectedPointIndex + 1}`;
+
+          const inpX = document.getElementById('inpPointX');
+          const inpY = document.getElementById('inpPointY');
+          if (document.activeElement !== inpX) inpX.value = Math.round(pt.x * 10) / 10;
+          if (document.activeElement !== inpY) inpY.value = Math.round(pt.y * 10) / 10;
           return;
         }
 
-        const rawPt = active.points[state.selectedPointIndex];
-        const pt = localToWorld(active, rawPt.x, rawPt.y);
-        nudgeBar.classList.add('visible');
-        inspector.classList.remove('d-none');
-        document.getElementById('nudgeLabel').textContent =
-          `P${state.selectedPointIndex + 1} (${Math.round(pt.x)}, ${Math.round(pt.y)})`;
-        document.getElementById('inspectorPointIdx').textContent = `#${state.selectedPointIndex + 1}`;
+        inspector.classList.add('d-none');
 
-        const inpX = document.getElementById('inpPointX');
-        const inpY = document.getElementById('inpPointY');
-        if (document.activeElement !== inpX) inpX.value = Math.round(pt.x * 10) / 10;
-        if (document.activeElement !== inpY) inpY.value = Math.round(pt.y * 10) / 10;
+        if (hasWholeShape) {
+          const { cx, cy } = getShapeCenter(active);
+          nudgeBar.classList.add('visible');
+          deleteBtn.classList.add('d-none');
+          wholeBtn.classList.add('d-none');
+          document.getElementById('nudgeLabel').textContent =
+            `Tota (${Math.round(cx)}, ${Math.round(cy)})`;
+          return;
+        }
+
+        nudgeBar.classList.remove('visible');
       }
 
       function renderShapesList() {
@@ -3015,28 +3448,54 @@
 
       function syncTransformControls() {
         const active = getActiveShape();
-        const enabled = !!(active && canTransformShape(active));
+        const hasPoints = !!(active && active.points.length >= 1);
+        const canScale = !!(active && canScaleShape(active));
+        const canTransform = !!(active && canTransformShape(active));
         const rot = active ? normalizeAngle(active.rotation || 0) : 0;
         const flipH = active && active.flipX === -1;
         const flipV = active && active.flipY === -1;
 
+        // Whole-shape center position & move controls
+        const cxEl = document.getElementById('inpShapeCenterX');
+        const cyEl = document.getElementById('inpShapeCenterY');
+        cxEl.disabled = !hasPoints;
+        cyEl.disabled = !hasPoints;
+        if (hasPoints) {
+          const { cx, cy } = getShapeCenter(active);
+          if (document.activeElement !== cxEl) cxEl.value = Math.round(cx * 10) / 10;
+          if (document.activeElement !== cyEl) cyEl.value = Math.round(cy * 10) / 10;
+        } else {
+          if (document.activeElement !== cxEl) cxEl.value = '';
+          if (document.activeElement !== cyEl) cyEl.value = '';
+        }
+
+        ['btnMoveShapeLeft', 'btnMoveShapeUp', 'btnMoveShapeDown', 'btnMoveShapeRight', 'btnMoveShapeStep'].forEach(id => {
+          document.getElementById(id).disabled = !hasPoints;
+        });
+
+        // Proportional scale buttons
+        ['btnScaleDown10', 'btnScaleUp10', 'btnScaleHalf', 'btnScaleDouble'].forEach(id => {
+          document.getElementById(id).disabled = !canScale;
+        });
+
+        // Rotation & Mirror controls
         const rangeEl = document.getElementById('inpShapeRotationRange');
         const numEl = document.getElementById('inpShapeRotationNum');
-        rangeEl.disabled = !enabled;
-        numEl.disabled = !enabled;
+        rangeEl.disabled = !canTransform;
+        numEl.disabled = !canTransform;
         rangeEl.value = Math.round(rot);
         if (document.activeElement !== numEl) {
           numEl.value = Math.round(rot * 10) / 10;
         }
 
         ['btnRotM90', 'btnRotM15', 'btnRotP15', 'btnRotP90', 'btnFlipH', 'btnFlipV'].forEach(id => {
-          document.getElementById(id).disabled = !enabled;
+          document.getElementById(id).disabled = !canTransform;
         });
 
         document.getElementById('btnFlipH').classList.toggle('active', !!flipH);
         document.getElementById('btnFlipV').classList.toggle('active', !!flipV);
         document.getElementById('btnResetTransform').disabled = !(active && hasTransform(active));
-        document.getElementById('transformSection').classList.toggle('opacity-50', !enabled);
+        document.getElementById('transformSection').classList.toggle('opacity-50', !hasPoints);
       }
 
       function syncActiveShapeControls() {
@@ -3104,9 +3563,29 @@
         const curWorld = localToWorld(active, rawPt.x, rawPt.y);
         setSelectedPointWorldCoord(curWorld.x + dx, curWorld.y + dy);
         saveHistory();
+        syncTransformControls();
         updatePointInspectorAndNudge();
         renderShapesList();
         updateCodeOutput();
+      }
+
+      function nudgeActiveShape(dx, dy) {
+        const active = getActiveShape();
+        if (!active || active.points.length === 0) return;
+        moveShapeBy(active, dx, dy);
+        saveHistory();
+        syncTransformControls();
+        updatePointInspectorAndNudge();
+        renderShapesList();
+        updateCodeOutput();
+      }
+
+      function nudgeSelectionOrShape(dx, dy) {
+        if (state.selectedPointIndex >= 0) {
+          nudgeSelectedPoint(dx, dy);
+        } else {
+          nudgeActiveShape(dx, dy);
+        }
       }
 
       function deleteSelectedPoint() {
@@ -3322,6 +3801,47 @@
         });
         document.getElementById('inpRectRadius').addEventListener('change', saveHistory);
 
+        // Whole-shape position & nudge controls (sidebar)
+        document.getElementById('inpShapeCenterX').addEventListener('input', (e) => {
+          const active = getActiveShape();
+          if (!active || active.points.length === 0) return;
+          const val = Number(e.target.value);
+          if (Number.isFinite(val)) {
+            const { cy } = getShapeCenter(active);
+            moveShapeCenterTo(active, val, cy);
+            updatePointInspectorAndNudge();
+            renderShapesList();
+            updateCodeOutput();
+          }
+        });
+        document.getElementById('inpShapeCenterX').addEventListener('change', saveHistory);
+
+        document.getElementById('inpShapeCenterY').addEventListener('input', (e) => {
+          const active = getActiveShape();
+          if (!active || active.points.length === 0) return;
+          const val = Number(e.target.value);
+          if (Number.isFinite(val)) {
+            const { cx } = getShapeCenter(active);
+            moveShapeCenterTo(active, cx, val);
+            updatePointInspectorAndNudge();
+            renderShapesList();
+            updateCodeOutput();
+          }
+        });
+        document.getElementById('inpShapeCenterY').addEventListener('change', saveHistory);
+
+        document.getElementById('btnMoveShapeLeft').addEventListener('click', () => nudgeActiveShape(-state.nudgeStep, 0));
+        document.getElementById('btnMoveShapeRight').addEventListener('click', () => nudgeActiveShape(state.nudgeStep, 0));
+        document.getElementById('btnMoveShapeUp').addEventListener('click', () => nudgeActiveShape(0, -state.nudgeStep));
+        document.getElementById('btnMoveShapeDown').addEventListener('click', () => nudgeActiveShape(0, state.nudgeStep));
+        document.getElementById('btnMoveShapeStep').addEventListener('click', cycleNudgeStep);
+
+        // Proportional scale buttons (sidebar)
+        document.getElementById('btnScaleDown10').addEventListener('click', () => scaleActiveShapeBy(0.9));
+        document.getElementById('btnScaleUp10').addEventListener('click', () => scaleActiveShapeBy(1.1));
+        document.getElementById('btnScaleHalf').addEventListener('click', () => scaleActiveShapeBy(0.5));
+        document.getElementById('btnScaleDouble').addEventListener('click', () => scaleActiveShapeBy(2));
+
         // Transform controls (Rotate & Mirror)
         document.getElementById('inpShapeRotationRange').addEventListener('input', (e) => {
           const active = getActiveShape();
@@ -3360,7 +3880,7 @@
         document.getElementById('btnFlipV').addEventListener('click', flipActiveShapeVertical);
         document.getElementById('btnResetTransform').addEventListener('click', resetActiveShapeTransform);
 
-        // Selected point inspector & nudge bar
+        // Selected point inspector & floating nudge bar
         document.getElementById('inpPointX').addEventListener('input', (e) => {
           const active = getActiveShape();
           if (!active || !active.points[state.selectedPointIndex]) return;
@@ -3368,6 +3888,7 @@
           if (Number.isFinite(val)) {
             const cur = localToWorld(active, active.points[state.selectedPointIndex].x, active.points[state.selectedPointIndex].y);
             setSelectedPointWorldCoord(val, cur.y);
+            syncTransformControls();
             updatePointInspectorAndNudge();
             renderShapesList();
             updateCodeOutput();
@@ -3382,6 +3903,7 @@
           if (Number.isFinite(val)) {
             const cur = localToWorld(active, active.points[state.selectedPointIndex].x, active.points[state.selectedPointIndex].y);
             setSelectedPointWorldCoord(cur.x, val);
+            syncTransformControls();
             updatePointInspectorAndNudge();
             renderShapesList();
             updateCodeOutput();
@@ -3391,15 +3913,14 @@
 
         document.getElementById('btnInspectorDeletePoint').addEventListener('click', deleteSelectedPoint);
         document.getElementById('nudgeDelete').addEventListener('click', deleteSelectedPoint);
-        document.getElementById('nudgeLeft').addEventListener('click', () => nudgeSelectedPoint(-state.nudgeStep, 0));
-        document.getElementById('nudgeRight').addEventListener('click', () => nudgeSelectedPoint(state.nudgeStep, 0));
-        document.getElementById('nudgeUp').addEventListener('click', () => nudgeSelectedPoint(0, -state.nudgeStep));
-        document.getElementById('nudgeDown').addEventListener('click', () => nudgeSelectedPoint(0, state.nudgeStep));
-        document.getElementById('nudgeStepBtn').addEventListener('click', (e) => {
-          const steps = [1, 5, 10];
-          const nextIdx = (steps.indexOf(state.nudgeStep) + 1) % steps.length;
-          state.nudgeStep = steps[nextIdx];
-          e.currentTarget.textContent = `${state.nudgeStep}px`;
+        document.getElementById('nudgeLeft').addEventListener('click', () => nudgeSelectionOrShape(-state.nudgeStep, 0));
+        document.getElementById('nudgeRight').addEventListener('click', () => nudgeSelectionOrShape(state.nudgeStep, 0));
+        document.getElementById('nudgeUp').addEventListener('click', () => nudgeSelectionOrShape(0, -state.nudgeStep));
+        document.getElementById('nudgeDown').addEventListener('click', () => nudgeSelectionOrShape(0, state.nudgeStep));
+        document.getElementById('nudgeStepBtn').addEventListener('click', cycleNudgeStep);
+        document.getElementById('nudgeWholeBtn').addEventListener('click', () => {
+          setTool('select');
+          showToast('Mode tota la figura: arrossega, escala des de les cantonades o usa les fletxes');
         });
 
         // Zoom controls
@@ -3543,10 +4064,19 @@
 
           if (e.ctrlKey || e.metaKey || e.altKey) return;
 
+          const active = getActiveShape();
+          const step = e.shiftKey ? 10 : state.nudgeStep;
+
           switch (e.key.toLowerCase()) {
             case 'p': setTool('draw'); break;
             case 'v': setTool('select'); break;
             case 'h': setTool('pan'); break;
+            case 'escape':
+              if (state.selectedPointIndex >= 0) {
+                state.selectedPointIndex = -1;
+                syncAllUI();
+              }
+              break;
             case 'r':
               e.preventDefault();
               rotateActiveShape(e.shiftKey ? -15 : 15);
@@ -3571,27 +4101,27 @@
               }
               break;
             case 'arrowleft':
-              if (state.selectedPointIndex >= 0) {
+              if (active && active.points.length > 0) {
                 e.preventDefault();
-                nudgeSelectedPoint(-(e.shiftKey ? 10 : state.nudgeStep), 0);
+                nudgeSelectionOrShape(-step, 0);
               }
               break;
             case 'arrowright':
-              if (state.selectedPointIndex >= 0) {
+              if (active && active.points.length > 0) {
                 e.preventDefault();
-                nudgeSelectedPoint(e.shiftKey ? 10 : state.nudgeStep, 0);
+                nudgeSelectionOrShape(step, 0);
               }
               break;
             case 'arrowup':
-              if (state.selectedPointIndex >= 0) {
+              if (active && active.points.length > 0) {
                 e.preventDefault();
-                nudgeSelectedPoint(0, -(e.shiftKey ? 10 : state.nudgeStep));
+                nudgeSelectionOrShape(0, -step);
               }
               break;
             case 'arrowdown':
-              if (state.selectedPointIndex >= 0) {
+              if (active && active.points.length > 0) {
                 e.preventDefault();
-                nudgeSelectedPoint(0, e.shiftKey ? 10 : state.nudgeStep);
+                nudgeSelectionOrShape(0, step);
               }
               break;
           }
@@ -3612,6 +4142,7 @@
         state.shapes.push(first);
         state.activeShapeId = first.id;
         syncDocAndOptionInputs();
+        updateNudgeStepLabels();
         bindUIEvents();
         saveHistory();
         syncAllUI();
@@ -3623,22 +4154,6 @@
   </script>
 </body>
 </html>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 
